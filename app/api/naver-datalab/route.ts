@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withApiAccess } from "@/lib/api-access";
 
 type TrendRequest = {
   keywords?: string[];
@@ -7,7 +8,7 @@ type TrendRequest = {
   timeUnit?: "date" | "week" | "month";
 };
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const body = (await request.json()) as TrendRequest;
     const keywords = (body.keywords || []).map(k => k.trim()).filter(Boolean).slice(0, 5);
@@ -67,3 +68,5 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = withApiAccess(handlePOST, "admin");
