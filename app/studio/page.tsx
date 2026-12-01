@@ -176,7 +176,7 @@ export default function Studio() {
   }
   async function generateImages(request:ImageRequest={},initial?:StudioProject) {
     const base=initial || latestDraft.current;if(!base || imageLock.current)return;
-    const jobs=request.sectionId ? [{sectionId:request.sectionId,scene:request.scene || "lifestyle" as const}] : buildImagePlan(base.product,base.sections).slice(0,base.supplyProductId?3:4);
+    const jobs=request.sectionId ? [{sectionId:request.sectionId,scene:request.scene || "lifestyle" as const}] : buildImagePlan(base.product,base.sections,true,8);
     if(!jobs.length){setToast("생성할 사진가 없어요. 사진 도구에서 선택 페이지를 다시 생성할 수 있어요.");return;}
     imageLock.current=true;imageStop.current=false;let done=0;
     setImageProgress({busy:true,done:0,total:jobs.length,label:"원본을 참고해 사진을 준비하고 있어요",error:""});

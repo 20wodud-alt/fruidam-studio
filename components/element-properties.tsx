@@ -2,31 +2,34 @@
 import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Eye, EyeOff, FlipHorizontal2, Italic, RotateCcw, Trash2, Underline } from "lucide-react";
 import { FontSizeControl } from "./font-size-control";
 import { fontCatalog } from "@/lib/fonts";
-import { elementNames, elementText } from "@/lib/element-style";
+import { bodyItemIndex, elementNames, elementText, updateBodyItem } from "@/lib/element-style";
 import type { PhotoFormat, Section, TextFormat } from "@/lib/studio";
 
 type Props = { section: Section; target: string; onUpdate: (patch: Partial<Section>) => void; onTarget: (target: string) => void; onDuplicate: () => void; onDelete: () => void };
 export function ElementProperties({ section, target, onUpdate, onTarget, onDuplicate, onDelete }: Props) {
   const extra = section.elements?.find(e => `extra:${e.id}` === target);
-  const isText = ["title", "body", "kicker"].includes(target) || (extra && extra.type !== "divider" && extra.type !== "image");
+  const bodyIdx = bodyItemIndex(target);
+  const isText = ["title", "body", "kicker"].includes(target) || bodyIdx !== null || (extra && extra.type !== "divider" && extra.type !== "image");
   const isImage = target === "image" || extra?.type === "image";
-  const textFormat: TextFormat = extra?.format || (target === "title" ? section.format?.title : target === "body" ? section.format?.body : section.format?.kicker) || {};
+  const formatKey = bodyIdx !== null ? "body" : target;
+  const textFormat: TextFormat = extra?.format || (formatKey === "title" ? section.format?.title : formatKey === "body" ? section.format?.body : section.format?.kicker) || {};
   const photo = (extra?.type === "image" ? extra.photoFormat : section.format?.image) || {};
   function setText(patch: Partial<TextFormat>) {
     if (extra) onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, format: { ...e.format, ...patch } } : e) });
-    else onUpdate({ format: { ...section.format, [target]: { ...textFormat, ...patch } } });
+    else onUpdate({ format: { ...section.format, [formatKey]: { ...textFormat, ...patch } } });
   }
   function setPhoto(patch: Partial<PhotoFormat>) { if(patch.width!==undefined)patch={...patch,widthPx:undefined}; if (extra?.type === "image") onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, photoFormat: { ...photo, ...patch } } : e) }); else onUpdate({ format: { ...section.format, image: { ...photo, ...patch } } }); }
   function setValue(text: string) {
     if (extra) onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, text } : e) });
+    else if (bodyIdx !== null) onUpdate({ body: updateBodyItem(section, bodyIdx, text) });
     else onUpdate({ [target]: text });
   }
   function reset() {
     if (extra) onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, format: undefined, photoFormat: undefined, background: undefined, shape: undefined } : e) });
     else if (target === "section") onUpdate({ format: { ...section.format, background: undefined, padding: undefined } });
-    else onUpdate({ format: { ...section.format, [target]: undefined } });
+    else onUpdate({ format: { ...section.format, [formatKey]: undefined } });
   }
-  const label = extra ? (extra.type === "image" ? "추가 사진" : extra.type === "badge" ? "배지" : extra.type === "divider" ? "구분선" : "추가 텍스트") : elementNames[target] || "페이지";
+  const label = extra ? (extra.type === "image" ? "추가 사진" : extra.type === "badge" ? "배지" : extra.type === "divider" ? "구분선" : "추가 텍스트") : bodyIdx !== null ? `항목 ${bodyIdx + 1}` : elementNames[target] || "페이지";
   return <div className="element-properties"><div className="ep-heading"><span className="ep-selection-dot" /><strong>{label} 선택됨</strong><button aria-label="선택 요소 스타일 초기화" title="스타일 초기화" onClick={reset}><RotateCcw size={12} /></button></div>
     <div className="ep-targets">{["title", "kicker", "body", "image", "section"].map(key => <button className={target === key ? "selected" : ""} key={key} onClick={() => onTarget(key)}>{({ title: "제목", kicker: "서브", body: "본문", image: "사진", section: "페이지" })[key]}</button>)}</div>
     {target !== "section" && <><Range label="회전" value={(isImage ? photo : textFormat).rotation || 0} min={-180} max={180} suffix="°" onChange={rotation => isImage ? setPhoto({rotation}) : setText({rotation})} /><label className="ai-toggle"><input type="checkbox" checked={Boolean((isImage ? photo : textFormat).locked)} onChange={e => isImage ? setPhoto({locked:e.target.checked}) : setText({locked:e.target.checked})} />위치·크기 잠금</label></>}
