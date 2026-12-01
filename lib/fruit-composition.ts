@@ -31,14 +31,14 @@ export function writeFruitCopy(product:Product,sections:Section[]):Section[]{
   let detail=0,story=0,benefit=0;
   return sections.map((section,index)=>{
     let title=section.title,body=section.body;
-    if(section.kind==="hero"){title="한입 베어 무는 순간,\n기다려지는 제철 과일";body=`${product.name}\n${fact(0)}\n산지의 신선함을 그대로 담아 우리 집 식탁까지 전합니다.`;}
+    if(section.kind==="hero"){title="한입 베어 무는 순간,\n기다려지는 제철 과일";body=`${product.name}\n${fact(0)}`;}
     else if(section.kind==="benefits"){title=benefit++?"결제 전 한 번 더,\n핵심 4가지를 확인하세요":"망설임 없이 고르는\n네 가지 매력 포인트";body=fourPoints.join("\n");}
-    else if(section.kind==="detail"){const i=detail++;title=detailTitles[i%detailTitles.length];body=i===detailTitles.length-1&&options.length?`${options.join(" · ")}\n선택하신 중량과 용도에 맞춰 정갈하게 담아 보내드립니다.\n농산물은 생물 특성상 개당 크기와 개수에 약간의 차이가 있을 수 있습니다.`:`${fact(i)}\n${["사진 속 색감과 윤기에서 원물의 신선함을 먼저 확인해보세요.\n수확 후 선별 과정을 거쳐 균일한 상태로 준비합니다.","받아보셨을 때의 만족감을 위해 하나씩 살펴 담아냅니다.\n겉모습뿐만 아니라 한입 베어 물었을 때의 만족감까지 생각했습니다.","인위적인 보정 없이 과일 본연의 표면과 색을 담았습니다.\n필요한 만큼 넉넉하게 즐기실 수 있도록 구성을 갖췄습니다."][i%3]}`;}
-    else if(section.kind==="story"){const i=story++;title=storyTitles[i%storyTitles.length];body=i===2?"수령 후 박스를 열어 전체 상태를 먼저 확인해 주세요.\n상처가 있거나 후숙이 빠른 과일 먼저 드시는 것을 권합니다.\n나머지는 서늘하고 통풍이 잘되는 곳 또는 냉장 보관으로 신선도를 지켜주세요.":`${fact(i)}\n${i===0?"눈으로만 고르기 어려운 제철 과일, 이제 기준부터 확인하세요.\n까다로운 선별을 거친 원물만 담아 실망 없는 선택을 돕습니다.":"바쁜 아침 간편한 한 조각부터 온 가족이 모이는 식탁까지,\n깎아 두면 금세 손이 가는 기분 좋은 과일 시간을 경험해보세요."}`;}
-    else if(section.kind==="shipping"){title="문 앞까지 안전하게,\n흔들림 잡은 안심 포장";body="과일은 배송 중 작은 충격에도 멍이 들기 쉽습니다.\n이동 중 눌림과 흔들림을 줄이도록 완충 포장으로 꼼꼼하게 발송합니다.\n수령 직후 박스를 열어 상품 상태를 먼저 확인해주세요.";}
+    else if(section.kind==="detail"){const i=detail++;title=detailTitles[i%detailTitles.length];body=i===detailTitles.length-1&&options.length?`${options.join(" · ")}\n생물 특성상 크기와 개수에 약간의 차이가 있을 수 있습니다.`:`${fact(i)}\n${["사진 속 색감과 윤기에서 신선함을 확인해보세요.","하나씩 직접 살펴 균일한 상태로 담아냅니다.","과일 본연의 표면과 색감을 그대로 담았습니다."][i%3]}`;}
+    else if(section.kind==="story"){const i=story++;title=storyTitles[i%storyTitles.length];body=i===2?"수령 후 상태를 먼저 확인하고 상처가 있거나 후숙이 빠른 과일부터 드세요.\n나머지는 서늘한 곳이나 냉장 보관으로 신선도를 지켜주세요.":`${fact(i)}\n${i===0?"까다로운 선별을 거친 원물만 담아 실망 없는 선택을 돕습니다.":"깎아 두면 온 가족이 금세 모여드는 식탁을 만나보세요."}`;}
+    else if(section.kind==="shipping"){title="문 앞까지 안전하게,\n흔들림 잡은 안심 포장";body="이동 중 눌림을 줄이도록 완충 포장으로 꼼꼼히 발송합니다.\n수령 직후 박스를 열어 상품 상태를 먼저 확인해주세요.";}
     else if(section.kind==="options"){title="우리 집 인원에 맞게\n알맞은 중량을 고르세요";body=options.length?options.join("\n"):`${product.name} 기본 구성\n주문창에서 중량과 용도를 선택하세요.`;}
     else if(section.kind==="faq"){title="구매 전 궁금한 점,\n한눈에 확인하세요";body=`Q. 어떤 구성과 옵션으로 선택할 수 있나요?\nA. ${options.length?options.join(", "):`${product.name} 기본 구성`} 중 필요한 용도와 인원에 맞춰 골라보세요.\n\nQ. 과일 크기나 색상이 사진과 조금 다를 수 있나요?\nA. 농산물은 생물 특성상 수확 시기와 개체에 따라 크기·모양에 약간의 차이가 있을 수 있습니다.\n\nQ. 받자마자 보관은 어떻게 하면 좋나요?\nA. 박스를 열어 상태를 먼저 확인하시고, 직사광선을 피해 서늘한 곳 또는 냉장 보관해 주세요.\n\nQ. 배송 중 파손이나 이상이 발견되면 어떻게 하나요?\nA. 수령 직후 상품 상태를 사진으로 찍어 고객센터로 문의해 주시면 확인 후 신속히 안내해 드립니다.`;}
-    if(index===sections.length-1&&section.kind==="story"){title="산지에서 식탁까지,\n안심하고 고르세요";body=`${product.name}${product.price?` · ${product.price}`:""}\n선별부터 완충 포장까지 꼼꼼하게 준비했습니다.\n지금 필요한 구성을 선택해 바로 만나보세요.`;}
+    if(index===sections.length-1&&section.kind==="story"){title="산지에서 식탁까지,\n안심하고 고르세요";body=`${product.name}${product.price?` · ${product.price}`:""}\n지금 필요한 구성을 선택해 바로 만나보세요.`;}
     const headline=product.design?.brief.match(/^(?:메인\s*문구|헤드라인)\s*[:：]\s*(.+)$/m)?.[1]?.trim();
     const subline=product.design?.brief.match(/^(?:서브\s*문구|서브\s*카피)\s*[:：]\s*(.+)$/m)?.[1]?.trim();
     return {...section,title:index===0&&headline?headline:title,body:index===0&&subline?subline:body,imageDirection:section.imageDirection||directions[index%directions.length]};

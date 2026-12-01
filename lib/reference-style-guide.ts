@@ -2,7 +2,7 @@ import type { Section } from "./studio";
 
 // Curated from the user's 01.jpg; reusable direction, not copied seller claims.
 // Keep this concise: the original 16,034px image is not resent on each request.
-export const fruitEditorialCopyGuide = "참고 스타일(쿠팡 고전환율 기준): 첫 화면은 한 가지 감각적 가치와 산지 신뢰, 본문은 고객 고민 공감→확인된 특징·선별 기준→먹는 장면→포장·배송 안내→옵션 가이드→보관법·Q&A 순으로 전개합니다. 메인은 12~26자 내외의 두 줄, 설명 본문은 총 90~160자(3~4줄)로 충분히 설득력 있게 작성하세요. 핵심 포인트(benefits) 섹션은 반드시 4개 항목(4줄)으로 작성해 제목의 '네 가지/4가지'와 개수를 일치시키세요. FAQ 섹션은 최소 4개 이상의 질문과 답변(Q. ...\\nA. ...)을 작성하세요. 마지막 섹션은 브랜드 스토리가 아니라 구매 결정·품질 약속 마무리로 작성하세요. 같은 형용사·감탄사를 반복하지 말고, 레퍼런스의 브랜드·미확인 당도·허위 인증은 가져오지 않습니다.";
+export const fruitEditorialCopyGuide = "참고 스타일(쿠팡 고전환율 기준): 첫 화면은 한 가지 감각적 가치와 산지 신뢰, 본문은 고객 고민 공감→확인된 특징·선별 기준→먹는 장면→포장·배송 안내→옵션 가이드→보관법·Q&A 순으로 전개합니다. 메인은 12~26자 내외의 두 줄, 일반 설명 본문(hero, story, detail, shipping)은 총 40~65자 내외의 깔끔한 2줄로 간결하게 작성하세요. 핵심 포인트(benefits) 섹션은 반드시 4개 항목(4줄)으로 작성해 제목의 '네 가지/4가지'와 개수를 일치시키세요. FAQ 섹션은 최소 4개 이상의 질문과 답변(Q. ...\\nA. ...)을 작성하세요. 마지막 섹션은 브랜드 스토리가 아니라 구매 결정·품질 약속 마무리로 작성하세요. 같은 형용사·감탄사를 반복하지 말고, 레퍼런스의 브랜드·미확인 당도·허위 인증은 가져오지 않습니다.";
 export const fruitEditorialPhotoGuide = "Clean commercial Korean e-commerce photography (Coupang fresh-fruit style): bright high-key natural daylight, pure white or clean bright ivory background with zero messy clutter, crisp fresh fruit colors, subtle clean shadow. Alternate a bright studio whole-and-halved fruit hero shot, crisp clean macro of fresh flesh, bright airy kitchen/table serving shot, and clean orchard daylight shot. Realistic skin and freshness, never dark muddy wood or cluttered backgrounds. No baked-in text, badges or logos; headings are editable app text.";
 
 export function applyFruitEditorialStyle(sections: Section[]): Section[] {
