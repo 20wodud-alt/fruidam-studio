@@ -43,7 +43,7 @@ ${brandCoverStyles}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-split-left,
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-split-right,
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-story-note{padding:76px 56px;text-align:left;background:#fff}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-split-right{background:var(--light)}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-split-right{background:#fff}
 .product-page .dp-split-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
 .product-page .dp-detail-split-right .dp-split-wrap{grid-template-columns:.95fr 1.05fr}
 .product-page .dp-detail-split-right .dp-split-media{order:2}
@@ -57,9 +57,9 @@ ${brandCoverStyles}
 .product-page .dp-compare-col.is-best .dp-compare-head{color:var(--accent);border-bottom-color:var(--light)}
 .product-page .dp-compare-col ul{margin:0;padding-left:20px}
 .product-page .dp-compare-col li{font-size:19px;line-height:1.65;margin-bottom:10px;color:#292c29}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-macro{padding:84px 0 0;background:#1f2420;color:#fff}
-.product-page .dp-detail-macro h2{color:#fff !important;padding:0 56px}
-.product-page .dp-detail-macro .dp-body{color:#d8ddd7 !important;padding:0 56px}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-macro{padding:84px 0 0;background:var(--light);color:#20251f}
+.product-page .dp-detail-macro h2{color:#20251f !important;padding:0 56px}
+.product-page .dp-detail-macro .dp-body{color:#3d423c !important;padding:0 56px}
 .product-page .dp-detail-macro .dp-image{height:640px;margin-top:40px}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-story-timeline{padding:84px 56px;background:#fff;text-align:left}
 .product-page .dp-timeline-list{display:flex;flex-direction:column;gap:16px;margin-top:32px}
@@ -116,13 +116,13 @@ ${brandCoverStyles}
 .product-page .dp-spec-row:last-child{border-bottom:0}
 .product-page .dp-spec-row b{background:#f7f5f2;padding:14px 20px;color:#20251f;font-weight:700}
 .product-page .dp-spec-row span{padding:14px 20px;color:#444b41}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-notice{padding:88px 56px;background:#151b18;color:#f2f4f1;text-align:center}
-.product-page .dp-notice-lead{font-size:20px;color:#d3dbd5;margin:0 auto 38px;max-width:620px;line-height:1.6}
-.product-page .dp-notice-stack{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:748px;margin:0 auto;text-align:left}
-.product-page .dp-notice-item{display:flex;flex-direction:column;align-items:flex-start;gap:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:26px 26px 28px}
-.product-page .dp-notice-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:8px;background:rgba(230,201,140,.14);border:1px solid rgba(230,201,140,.45);color:#f0d8a4;font-size:15px;font-weight:800;letter-spacing:.4px}
-.product-page .dp-notice-item p{font-size:17px;line-height:1.72;color:#e0e5e1;margin:0;word-break:keep-all}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-return-guide{padding:88px 56px;background:#151b18;color:#f2f4f1;text-align:center}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-notice{padding:92px 60px;background:#0d1912;color:#f2f5f2;text-align:center}
+.product-page .dp-notice-lead{font-size:19px;color:#b8c7bc;margin:0 auto 42px;max-width:600px;line-height:1.65;letter-spacing:.2px}
+.product-page .dp-notice-stack{display:grid;grid-template-columns:1fr;gap:14px;max-width:720px;margin:0 auto;text-align:left}
+.product-page .dp-notice-item{display:grid;grid-template-columns:172px 1fr;gap:22px;align-items:start;background:rgba(255,255,255,.035);border:1px solid rgba(230,201,140,.18);border-left:3px solid #d4b475;border-radius:12px;padding:24px 28px}
+.product-page .dp-notice-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:6px;background:rgba(212,180,117,.12);border:1px solid rgba(212,180,117,.4);color:#ebd29c;font-size:14px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
+.product-page .dp-notice-item p{font-size:17px;line-height:1.75;color:#e4ebe6;margin:0;word-break:keep-all}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-return-guide{padding:88px 60px;background:#0d1912;color:#f2f5f2;text-align:center}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-return-guide h2{color:#e6c98c !important;margin-bottom:16px}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-return-guide>.dp-kicker{background:rgba(255,255,255,.12);color:#e6c98c;border:1px solid rgba(230,201,140,.35)}
 .product-page .dp-return-sub{font-size:20px;line-height:1.65;color:#dce4f0;max-width:580px;margin:0 auto 24px;font-weight:500;word-break:keep-all}
@@ -132,6 +132,13 @@ ${brandCoverStyles}
 .product-page .dp-return-card{background:rgba(255,255,255,.06);border-radius:16px;padding:22px 16px;border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;gap:14px}
 .product-page .dp-return-card strong{font-size:18px;color:#ffffff;font-weight:800}
 .product-page .dp-return-art{width:100%;height:140px;border-radius:12px;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.product-page .dp-return-policy{display:grid;grid-template-columns:1fr;gap:16px;max-width:720px;margin:0 auto 36px;text-align:left}
+.product-page .dp-return-policy-col{background:rgba(255,255,255,.035);border:1px solid rgba(230,201,140,.2);border-left:3px solid #d4b475;border-radius:12px;padding:24px 28px}
+.product-page .dp-return-policy-col:first-child{border-left-color:#7fb88e;background:rgba(127,184,142,.05)}
+.product-page .dp-return-policy-col strong{display:inline-block;font-size:17px;color:#ebd29c;font-weight:800;margin-bottom:12px;letter-spacing:.3px}
+.product-page .dp-return-policy-col:first-child strong{color:#a8dcb5}
+.product-page .dp-return-policy-col ul{margin:0;padding-left:18px;font-size:16px;line-height:1.75;color:#dce5df}
+.product-page .dp-return-policy-col li+li{margin-top:6px}
 .product-page .dp-option-grid.is-hook-list{grid-template-columns:1fr;gap:14px}
 .product-page .dp-option-grid.is-hook-list .dp-option{flex-direction:row;align-items:center;justify-content:space-between;padding:22px 28px}
 .product-page .dp-option-main{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}
@@ -139,14 +146,23 @@ ${brandCoverStyles}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary{background:var(--light);color:#20251f}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary>.dp-kicker{background:var(--accent);color:#fff}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary h2{color:#20251f !important}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-points{grid-template-columns:repeat(3,1fr);gap:18px}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-points{grid-template-columns:1fr 1fr !important;gap:20px}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 18px;gap:14px}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point-thumb{width:136px;height:136px;border-radius:50%;border:3px solid var(--light)}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point-copy{align-items:center;text-align:center}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards{padding:84px 56px;background:var(--light);color:#20251f}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards h2{color:var(--accent) !important;margin-bottom:10px}
+.product-page .dp-review-sub{font-size:20px;color:#3d423c;margin:0 auto 30px;font-weight:600}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards .dp-point.has-thumb{grid-template-columns:190px 1fr;gap:24px;padding:20px 26px;border-radius:16px;border:1px solid #e4ded4;box-shadow:0 6px 20px rgba(0,0,0,.05)}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards .dp-point-thumb{width:190px;height:165px;border-radius:12px}
+.product-page .dp-review-meta{display:flex;align-items:center;gap:10px;font-size:14px;color:#5f655d;font-weight:600}
+.product-page .dp-review-stars{color:#f2b01e;font-size:17px;letter-spacing:1.5px}
+.product-page .dp-review-headline{font-size:21px;font-weight:800;color:var(--accent);margin:2px 0 4px;line-height:1.35}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards .dp-point p{font-size:17px;line-height:1.65;font-weight:400;color:#4a4f48}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-notice h2{color:#e6c98c !important;margin-bottom:14px}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-detail-notice>.dp-kicker{background:rgba(255,255,255,.12);color:#e6c98c;border:1px solid rgba(230,201,140,.35)}
 .product-page .dp-compare-photo{width:100%;height:240px;object-fit:cover;border-radius:10px;margin-bottom:16px;display:block}
-.product-page .dp-compare-col.is-normal .dp-compare-photo{filter:grayscale(100%) contrast(1.05);opacity:.88}
+.product-page .dp-compare-col.is-normal .dp-compare-photo{filter:grayscale(100%) contrast(1.12) brightness(.94);opacity:.9}
 .product-page .dp-compare-col.is-normal{background:#f5f5f3;border-color:#ddddda}
 
 `;
@@ -185,11 +201,11 @@ export function DetailPage({ includeBrandCover = true, project, selected, onSele
         if (useCoupangRhythm) {
           if (section.kind === "shipping" && (section.kicker === "교환 및 반품 안내" || section.kicker === "품질" || /교환|반품|이상 시/.test(section.title))) variantClass = "dp-return-guide";
           else if (section.kind === "detail") { if (section.kicker === "비교") variantClass = "dp-detail-compare"; else if (section.kicker === "고객센터" || /필독/.test(section.title)) variantClass = "dp-detail-notice"; else variantClass = ["dp-detail-split-left", "dp-detail-split-right", "dp-detail-macro", "dp-detail-split-left"][detailIdx++ % 4]; }
-          else if (section.kind === "benefits" && benefitIdx++ % 2 === 1) variantClass = "is-summary";
+          else if (section.kind === "benefits") { const bIdx = benefitIdx++; if (section.kicker === "고객 후기" || /후기/.test(section.title)) variantClass = "is-review-cards"; else if (bIdx % 2 === 1) variantClass = "is-summary"; }
           else if (section.kind === "story") variantClass = ["dp-story-banner", "dp-story-timeline", "dp-story-note"][storyIdx++ % 3];
         }
         const heading = <h2 {...titleAttributes} style={textCSS(section.format?.title)}>{section.presentation === "fruit-editorial" && section.kind !== "hero" ? section.title.split("\n").map((line,i,lines)=><span className="dp-heading-line" key={i}>{i===lines.length-1 ? <span className="dp-heading-emphasis"><TextContent text={line} format={section.format?.title}/></span> : <TextContent text={line} format={section.format?.title}/>}</span>) : <TextContent text={section.title} format={section.format?.title}/>}</h2>;
-        const kicker = <p {...kickerAttributes} className={`dp-kicker ${kickerAttributes.className || ""}`} style={textCSS(section.format?.kicker)}>{<TextContent text={section.kicker ?? defaultKickers[section.kind]} format={section.format?.kicker}/>}</p>;
+        const kicker = useCoupangRhythm ? null : <p {...kickerAttributes} className={`dp-kicker ${kickerAttributes.className || ""}`} style={textCSS(section.format?.kicker)}>{<TextContent text={section.kicker ?? defaultKickers[section.kind]} format={section.format?.kicker}/>}</p>;
         const body = <p {...bodyAttributes} className={`dp-body ${bodyAttributes.className || ""}`} style={textCSS(section.format?.body)}><TextContent text={section.body} format={section.format?.body}/></p>;
         const renderStepList = (stepClass: string, prefix = "STEP") => {
           const lines = section.body.split("\n").map(l => l.trim()).filter(Boolean);
@@ -202,8 +218,9 @@ export function DetailPage({ includeBrandCover = true, project, selected, onSele
           const normalLines = ["유통 단계가 길어 신선도가 떨어지기 쉬움", "개체별 크기·상태 선별 기준이 일정하지 않음"];
           const bestLines = lines.length ? lines : [`${product.name || "산지 직송"} 정품 선별`];
           const cmpImg = section.image || product.images[0] || "";
+          const staleImg = "/compare-stale-fruit.png";
           return <div {...bodyAttributes} className={`dp-compare-grid ${bodyAttributes.className || ""}`} style={{ ...textCSS(section.format?.body), display: section.format?.body?.hidden ? "none" : undefined }}>
-            <div className="dp-compare-col is-normal">{cmpImg && <img className="dp-compare-photo" src={cmpImg} alt="일반 유통 과일 비교" />}<div className="dp-compare-head">일반 유통 과일</div><ul>{normalLines.map((t, i) => <li key={i}>{t}</li>)}</ul></div>
+            <div className="dp-compare-col is-normal"><img className="dp-compare-photo" src={staleImg} alt="일반 유통 과일 비교" /><div className="dp-compare-head">일반 유통 과일</div><ul>{normalLines.map((t, i) => <li key={i}>{t}</li>)}</ul></div>
             <div className="dp-compare-col is-best">{cmpImg && <img className="dp-compare-photo" src={cmpImg} alt={product.name || "산지 직송 선별"} />}<div className="dp-compare-head">{product.name || "산지 직송 선별"}</div><ul>{bestLines.map((t, i) => { const itemAttrs = target(section, `body:${i}`); return <li {...itemAttrs} key={i}>{t}</li>; })}</ul></div>
           </div>;
         };
@@ -233,14 +250,18 @@ export function DetailPage({ includeBrandCover = true, project, selected, onSele
           : section.kind === "hero" ? <><div className="dp-topline"><span>{product.category}</span><span>산지 직송 · 꼼꼼한 선별</span></div>{kicker}{heading}{body}<div className="dp-hero-badges"><div className="dp-hero-badge"><small>01</small>산지 직송</div><div className="dp-hero-badge"><small>02</small>엄격 선별</div><div className="dp-hero-badge"><small>03</small>안전 포장</div></div>{extras(section)}{image(section)}<div className="dp-hero-foot">{product.name} · 지금 가장 신선한 구성</div></>
           : isSplit ? <div className="dp-split-wrap"><div className="dp-split-media">{image(section)}</div><div className="dp-split-text">{kicker}{heading}{body}{extras(section)}</div></div>
           : <>{kicker}{heading}
-            {section.kind === "benefits" ? (() => { const rawPts = section.body.split("\n").map(line => line.trim()).filter(Boolean); const extraPts = [`${product.name}의 신선한 원물 컨디션을 확인하세요.`, "하나씩 살펴 고른 꼼꼼한 선별 기준", "가정용부터 선물용까지 알맞은 구성 선택", "안전한 완충 포장으로 문 앞까지 배송"]; const targetCount = variantClass === "is-summary" ? 3 : 4; const pts = rawPts.length >= targetCount ? rawPts.slice(0, variantClass === "is-summary" ? 3 : rawPts.length) : [...rawPts, ...extraPts.slice(rawPts.length, targetCount)]; return <div {...bodyAttributes} data-count={pts.length} className={`dp-points ${bodyAttributes.className || ""}`} style={{...textCSS(section.format?.body), display: section.format?.body?.hidden ? "none" : undefined }}>{pts.map((line, i) => { const thumb = useCoupangRhythm && product.images.length ? product.images[i % product.images.length] : ""; const itemAttrs = target(section, `body:${i}`); return <div {...itemAttrs} className={`dp-point ${thumb ? "has-thumb" : ""} ${itemAttrs.className || ""}`} key={i}>{thumb ? <img className="dp-point-thumb" src={thumb} alt="" /> : <b>POINT {String(i + 1).padStart(2, "0")}</b>}<div className="dp-point-copy">{thumb && <b>POINT {String(i + 1).padStart(2, "0")}</b>}<p style={textCSS({...section.format?.body,offsetX:undefined,offsetY:undefined,widthPx:undefined,rotation:undefined,opacity:undefined,zIndex:undefined})}><TextContent text={line} format={{...section.format?.body,listStyle:"none",superscript:section.format?.body?.superscript}}/></p></div></div>; })}</div>; })()
+            {section.kind === "benefits" ? (() => { const rawPts = section.body.split("\n").map(line => line.trim()).filter(Boolean); const extraPts = [`${product.name}의 신선한 원물 컨디션을 확인하세요.`, "하나씩 살펴 고른 꼼꼼한 선별 기준", "가정용부터 선물용까지 알맞은 구성 선택", "안전한 완충 포장으로 문 앞까지 배송"]; const pts = rawPts.length >= 4 ? (variantClass === "is-summary" ? rawPts.slice(0, 4) : rawPts) : [...rawPts, ...extraPts.slice(rawPts.length, 4)]; return <>{variantClass === "is-review-cards" && <p className="dp-review-sub">고객님들의 솔직한 리얼 후기</p>}<div {...bodyAttributes} data-count={pts.length} className={`dp-points ${bodyAttributes.className || ""}`} style={{...textCSS(section.format?.body), display: section.format?.body?.hidden ? "none" : undefined }}>{pts.map((line, i) => { const thumb = useCoupangRhythm && product.images.length ? product.images[i % product.images.length] : ""; const itemAttrs = target(section, `body:${i}`); const reviewers = ["김*진 님", "이*영 님", "박*현 님", "최*수 님"]; const optList = product.options.split(/\r?\n/).map(o=>o.trim()).filter(Boolean); const optTag = optList.length ? ` (구매옵션: ${optList[i % optList.length]})` : ""; const reviewHeads = ["한 입 베어 물면 느껴지는 신선함!", "산지에서 갓 수확한 듯 싱싱해요", "온 가족 간식으로 매일 찾게 돼요", "선물용으로도 손색없는 구성이에요"]; const splitIdx = line.search(/[|—]/); const rHead = splitIdx !== -1 ? line.slice(0, splitIdx).trim() : reviewHeads[i % reviewHeads.length]; const rBody = splitIdx !== -1 ? line.slice(splitIdx + 1).trim() : line; if (variantClass === "is-review-cards") { return <div {...itemAttrs} className={`dp-point ${thumb ? "has-thumb" : ""} ${itemAttrs.className || ""}`} key={i}>{thumb && <img className="dp-point-thumb" src={thumb} alt="" />}<div className="dp-point-copy"><div className="dp-review-meta"><span className="dp-review-stars">★★★★★</span><span>{reviewers[i % reviewers.length]}{optTag}</span></div><strong className="dp-review-headline">{rHead}</strong><p style={textCSS({...section.format?.body,offsetX:undefined,offsetY:undefined,widthPx:undefined,rotation:undefined,opacity:undefined,zIndex:undefined})}><TextContent text={rBody} format={{...section.format?.body,listStyle:"none",superscript:section.format?.body?.superscript}}/></p></div></div>; } return <div {...itemAttrs} className={`dp-point ${thumb ? "has-thumb" : ""} ${itemAttrs.className || ""}`} key={i}>{thumb ? <img className="dp-point-thumb" src={thumb} alt="" /> : <b>POINT {String(i + 1).padStart(2, "0")}</b>}<div className="dp-point-copy">{thumb && <b>POINT {String(i + 1).padStart(2, "0")}</b>}<p style={textCSS({...section.format?.body,offsetX:undefined,offsetY:undefined,widthPx:undefined,rotation:undefined,opacity:undefined,zIndex:undefined})}><TextContent text={line} format={{...section.format?.body,listStyle:"none",superscript:section.format?.body?.superscript}}/></p></div></div>; })}</div></>; })()
             : section.kind === "options" ? <><div {...bodyAttributes} className={`${useCoupangRhythm ? "dp-option-grid is-hook-list" : ""} ${bodyAttributes.className || ""}`} style={{...textCSS(section.format?.body), display: section.format?.body?.hidden ? "none" : undefined }}>{section.body.split("\n").map(line => line.trim()).filter(Boolean).map((line, i) => { const optThumb = useCoupangRhythm && product.images.length ? product.images[i % product.images.length] : ""; const itemAttrs = target(section, `body:${i}`); return <div {...itemAttrs} key={i} className={`dp-option ${itemAttrs.className || ""}`}><div className="dp-option-main"><span>OPTION {String(i + 1).padStart(2, "0")}</span><p style={textCSS({...section.format?.body,offsetX:undefined,offsetY:undefined,widthPx:undefined,rotation:undefined,opacity:undefined,zIndex:undefined})}><TextContent text={line} format={{...section.format?.body,listStyle:"none",superscript:section.format?.body?.superscript}}/></p></div>{optThumb && <img className="dp-option-thumb" src={optThumb} alt="" />}</div>; })}</div>{product.price && (useCoupangRhythm ? <div className="dp-price-banner"><span>선택 가능 기준가</span><p className="dp-price">{product.price}</p></div> : <p className="dp-price">{product.price}</p>)}{useCoupangRhythm && <div className="dp-spec-table"><div className="dp-spec-row"><b>상품명</b><span>{product.name}</span></div><div className="dp-spec-row"><b>카테고리</b><span>{product.category}</span></div><div className="dp-spec-row"><b>구성 옵션</b><span>{product.options.split("\n").filter(Boolean).join(" / ") || "기본 구성"}</span></div><div className="dp-spec-row"><b>보관 방법</b><span>수령 후 서늘한 곳 또는 냉장 보관</span></div></div>}</>
             : variantClass === "dp-detail-compare" ? renderCompareCards()
             : variantClass === "dp-detail-notice" ? <><p className="dp-notice-lead">신선한 상품과 안전한 배송을 위해 주문 전 확인해 주세요.</p><div {...bodyAttributes} className={`dp-notice-stack ${bodyAttributes.className || ""}`} style={{...textCSS(section.format?.body), display: section.format?.body?.hidden ? "none" : undefined }}>{(() => { const lines = section.body.split(/\r?\n/).map(l => l.trim()).filter(Boolean); return defaultNoticeItems.map((d, i) => { const itemAttrs = target(section, `body:${i}`); const txt = (lines.length >= 4 ? lines[i] : undefined) || d.text; return <div {...itemAttrs} className={`dp-notice-item ${itemAttrs.className || ""}`} key={i}><span className="dp-notice-pill">{String(i + 1).padStart(2, "0")} · {d.label}</span><p>{txt}</p></div>; }); })()}</div></>
             : variantClass === "dp-story-banner" ? <><div {...bodyAttributes} className={`dp-story-checks ${bodyAttributes.className || ""}`} style={{...textCSS(section.format?.body), display: section.format?.body?.hidden ? "none" : undefined }}>{section.body.split("\n").map(l=>l.trim()).filter(Boolean).map((line, i) => { const itemAttrs = target(section, `body:${i}`); return <div {...itemAttrs} className={`dp-story-check ${itemAttrs.className || ""}`} key={i}><i>✓</i><span>{line}</span></div>; })}</div><div className="dp-story-callout">{product.name} · 산지 선별 기준을 직접 확인하세요</div></>
             : variantClass === "dp-story-timeline" ? renderStepList("dp-timeline-list", "STEP")
             : variantClass === "dp-return-guide" ? <div {...bodyAttributes} className={bodyAttributes.className || ""} style={{...textCSS(section.format?.body), display: "block" }}>
-              <p {...target(section, "body:0")} className={`dp-return-sub ${target(section, "body:0").className || ""}`}>{section.body.split(/\r?\n/)[0]?.trim() || "수령하신 상품에 이상이 있는 경우 수령일 기준 24시간 이내 아래 사진 3장과 함께 문자로 접수해 주세요 (통화 연결 불가)"}</p>
+              <div className="dp-return-policy">
+                <div className="dp-return-policy-col"><strong>교환 / 반품이 가능한 경우</strong><ul><li>상품의 불량, 파손, 오배송이 확인된 경우 수령 후 사진 촬영과 함께 고객센터로 접수해 주세요.</li><li>임의로 폐기하여 사진 확인이 불가할 경우 처리가 어려울 수 있습니다.</li></ul></div>
+                <div className="dp-return-policy-col"><strong>교환 / 반품이 어려운 경우</strong><ul><li>신선식품 특성상 고객의 단순 변심 또는 주관적 기호(크기·색상·개당 편차 등)에 의한 경우</li><li>수취인 정보 오기재, 장기 부재, 보관 방법 미준수로 상품 가치가 훼손된 경우</li></ul></div>
+              </div>
+              <p {...target(section, "body:0")} className={`dp-return-sub ${target(section, "body:0").className || ""}`}>{(section.body.split(/\r?\n/)[0]?.trim() && /수령|24시간|사진|접수/.test(section.body.split(/\r?\n/)[0])) ? section.body.split(/\r?\n/)[0].trim() : "수령하신 상품에 이상이 있는 경우 수령일 기준 24시간 이내 아래 사진 3장과 함께 문자로 접수해 주세요 (통화 연결 불가)"}</p>
               <span className="dp-return-pill">고객센터 : 문자전용</span>
               <p {...target(section, "body:1")} className={`dp-return-phone ${target(section, "body:1").className || ""}`}>{(section.body.match(/01\d[-\s]?\d{3,4}[-\s]?\d{4}/)?.[0]) || "010-0000-0000"}</p>
               <div className="dp-return-steps">
@@ -250,7 +271,7 @@ export function DetailPage({ includeBrandCover = true, project, selected, onSele
               </div>
             </div>
             : useCoupangRhythm && section.kind === "shipping" ? renderStepList("dp-shipping-steps", "CHECK")
-            : useCoupangRhythm && section.kind === "faq" ? <>{renderFaqCards()}<div className="dp-guarantee-bar">수령 직후 상품 상태를 확인하시고, 이상 시 사진과 함께 문의해주세요</div><div className="dp-policy-box"><span className="dp-policy-pill">교환 · 반품 · 취소 안내</span><div className="dp-policy-group"><strong>교환 / 반품이 가능한 경우</strong><ul><li>상품의 불량, 파손, 오배송이 확인된 경우 수령 후 사진 촬영과 함께 고객센터로 접수해 주세요.</li><li>임의로 폐기하여 사진 확인이 불가할 경우 처리가 어려울 수 있습니다.</li></ul></div><div className="dp-policy-group"><strong>교환 / 반품이 어려운 경우</strong><ul><li>신선식품 특성상 고객의 단순 변심 또는 주관적 기호(크기·색상·개당 편차 등)에 의한 경우</li><li>수취인 정보 오기재, 장기 부재, 보관 방법 미준수로 상품 가치가 훼손된 경우</li></ul></div></div></>
+            : useCoupangRhythm && section.kind === "faq" ? <>{renderFaqCards()}<div className="dp-guarantee-bar">수령 직후 상품 상태를 확인하시고, 이상 시 사진과 함께 문의해주세요</div></>
             : body}
             {extras(section)}{variantClass !== "dp-detail-compare" && variantClass !== "dp-detail-notice" && variantClass !== "dp-return-guide" && (section.image || (product.images.length && (section.kind === "story" || section.kind === "detail" || section.kind === "shipping"))) && image(section)}
           </>}

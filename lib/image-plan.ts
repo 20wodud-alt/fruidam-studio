@@ -13,7 +13,7 @@ export function buildImagePlan(product:Product,sections:Section[],onlyMissing=tr
   const count=maxCount ?? (product.length==="25" ? 4 : 3);
   const scenes:ImageScene[]=["farm","detail","lifestyle","harvest","sorting","detail","farm","packaging"];
   const total=Math.min(count,candidates.length);
-  const keywords:Record<ImageScene,RegExp>={farm:/산지|재배|원산|농장|토양|뿌리/,harvest:/수확|제철|신선|농부|크기/,sorting:/선별|품질|검수|꼼꼼|비교/,lifestyle:/일상|식탁|가족|즐기|함께|마음|순간|컨셉/,detail:/식감|과즙|디테일|향|속살|과육|환기/,packaging:/배송|포장|완충|난좌|상자|박스|눌림/};
+  const keywords:Record<ImageScene,RegExp>={farm:/산지|재배|원산|농장|토양|뿌리/,harvest:/수확|제철|신선|농부|크기/,sorting:/선별|품질|검수|꼼꼼/,lifestyle:/일상|식탁|가족|즐기|함께|마음|순간|컨셉/,detail:/식감|과즙|디테일|향|속살|과육|환기|비교/,packaging:/배송|포장|완충|난좌|상자|박스|눌림/};
   const used=new Set<string>();
   return Array.from({length:total},(_,i)=>{
     const scene=scenes[i % scenes.length],available=candidates.filter(s=>!used.has(s.id));

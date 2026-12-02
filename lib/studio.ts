@@ -40,7 +40,7 @@ export function generateSections(product: Product): Section[] {
     { kind: "detail", kicker: "비교", title: "일반 유통 과일과\n선별 기준이 다릅니다", body: `${feature(1)}\n산지 직송의 신선함으로 차이를 직접 확인해보세요.`, image: photo(1) },
     { kind: "detail", kicker: "크기 비교", title: "과실 크기 및 규격을\n한눈에 비교하세요", body: feature(2) || "소과·중과·대과 크기와 용도를 미리 확인하고 선택하세요.", image: photo(2), imageDirection: "과일 1개를 일반 종이컵 또는 성인 손과 나란히 놓아 크기를 직관적으로 비교할 수 있는 밝은 화이트 배경 스튜디오 컷." },
     { kind: "options", kicker: "옵션", title: "용도와 인원에 맞게\n딱 맞는 구성을 고르세요", body: product.options || "기본 구성\n상세 옵션은 구매 선택창을 확인해주세요.", image: "" },
-    { kind: "benefits", kicker: "포인트 요약", title: "한눈에 보는\n핵심 포인트 요약", body: lines.slice(0, 3).join("\n") || "핵심 포인트를 확인해주세요.", image: "" },
+    { kind: "benefits", kicker: "포인트 요약", title: "한눈에 보는\n핵심 포인트 요약", body: lines.slice(0, 4).join("\n") || "핵심 포인트를 확인해주세요.", image: "" },
     { kind: "story", kicker: "원산지 포인트", title: "100% 국내 산지에서\n유통 단계를 줄여 직송", body: "국내 산지에서 정성껏 재배한 원물을\n불필요한 유통 과정 없이 산지에서 바로 전해드립니다.", image: photo(3), imageDirection: "맑은 햇살 아래 나무에 과일이 탐스럽게 열린 밝은 과수원 산지 풍경 컷." },
     { kind: "detail", kicker: "농부 포인트", title: "하나하나 살피는\n엄격한 선별 기준", body: feature(1) || "원물의 상처와 형태를 꼼꼼히 확인해 정품만 담아냅니다.", image: photo(1), imageDirection: "깨끗한 작업대 위에서 과일의 표면과 상태를 꼼꼼히 살펴 선별하는 밝은 자연광 컷." },
     { kind: "detail", kicker: "환기", title: "아삭한 과즙 가득,\n지금 가장 맛있는 순간", body: feature(3) || `${product.name} 본연의 산뜻한 풍미를 지금 바로 만나보세요.`, image: photo(2), imageDirection: "깨끗한 성인 손에 쥔 탐스러운 과일 클로즈업 컷." },
