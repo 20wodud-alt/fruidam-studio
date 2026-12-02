@@ -31,7 +31,7 @@ export function ServiceHeader({ active, member, unread = false, onNotices, onNav
   const destination = member?.role === "supplier" ? "/supplier" : member?.role === "admin" ? "/admin" : "/seller";
   const role = member?.role === "supplier" ? "공급처" : member?.role === "admin" ? "운영자" : "셀러";
   return <div className="fd-app fd-service-shell">
-    <div className="fd-topline"><div className="fd-topline-message">산지의 좋은 과일과, 판매의 첫 시작을 잇습니다.<span>FRUIDAM · GROW TOGETHER</span></div><div className="fd-top-account" role="group" aria-label="로그인 계정">{member?<><strong title={member.name}>{member.name}</strong><i aria-hidden="true"/><button type="button" disabled={signingOut} onClick={()=>void logout()}>{signingOut?"로그아웃 중":"로그아웃"}</button></>:<a href="/login" onClick={onNavigate}>로그인</a>}</div></div>
+    <div className="fd-topline"><div className="fd-topline-message">산지의 좋은 과일과, 판매의 첫 시작을 잇습니다.<span>SANJIROK · GROW TOGETHER</span></div><div className="fd-top-account" role="group" aria-label="로그인 계정">{member?<><strong title={member.name === "열매담" ? "산지록" : member.name}>{member.name === "열매담" ? "산지록" : member.name}</strong><i aria-hidden="true"/><button type="button" disabled={signingOut} onClick={()=>void logout()}>{signingOut?"로그아웃 중":"로그아웃"}</button></>:<a href="/login" onClick={onNavigate}>로그인</a>}</div></div>
     {logoutError&&<p className="fd-header-logout-error" role="alert">{logoutError}</p>}
     <header className="fd-header">
       <BrandLogo onClick={onNavigate}/>
