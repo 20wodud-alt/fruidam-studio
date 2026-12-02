@@ -82,3 +82,10 @@ The user explicitly replaced the older split ZIP export: download one continuous
 Admin supplier cards open an explicit-close application edit dialog. Member.supplierApplication holds optional business type, representative, phone, address, business number, products and introduction. New supplier signup validates and stores the whitelisted application in Auth metadata; enrollment copies it into commerce, while preserving an existing administrator-edited reserved application. updateSupplierApplication is admin-only, updates the supplier name and cached product supplier names, and never changes login email, role, approval, commission, credits or orders. Supplier application data remains visible only to admins and the account itself through existing snapshot scoping. Missing legacy data stays blank; do not invent submitted details.
 
 Latest product-edit policy: an admin editing an existing product for the same supplier preserves approved/pending/paused status. Never hide an already approved catalog product just because an operator corrected its text. New products, supplier edits, changed supplier attribution and approved products with all photos removed require review. Do not trust client status. Operator edit UI says 상품 수정 저장 and keeps new registration/supplier review separate.
+
+
+## 산지록(SANJIROK) 상세페이지 디자인·카피 표준 (2026-12-02 사용자 확정)
+
+앞으로 산지록 상세페이지 디자인과 카피는 `docs/detail-page-standard.md`를 기본 표준으로 적용한다:
+- **15개 섹션 고정 흐름**: 히어로(3종 배지) → 컨셉(체크리스트+띠배너) → 고객 후기(3번, 5점 별점+실사 카드) → 품질 → 비교(5번, 좌측 흑백 저신선도 `/compare-stale-fruit.png` vs 우측 컬러) → 크기 비교(6번, 흰색 `#fff` 배경) → 옵션(가로 카드+원형 썸네일+스펙표) → 포인트 요약(8번, 2×2 그리드, 항상 4가지 포인트) → 원산지 포인트(스텝) → 농부 포인트(10번, `var(--light)` 배경) → 환기 → 배송 방법(12번, 안전 완충 포장 상자 `packaging` 장면) → FAQ(4문항 이상) → 고객센터(14번, 1열 `#0d1912` 딥그린, 밑줄 바 없음) → 교환 및 반품 안내(15번, 1열 `#0d1912` 딥그린, `010-0000-0000`, 사진 3장 가이드).
+- **카피 & 편집 규칙**: 일반 설명 본문 2줄(40~65자), `benefits` 4개 항목 일치, 캔버스·완성본 배지(`kicker`) 숨김(좌측 편집 목록에만 표시), 모든 다중 카드·항목 개별 선택/수정(`body:0`, `body:1`…), 밝고 깨끗한 하이키 상업 사진 생성, 스튜디오 생성 폼 15개 섹션 고정·카테고리 `식품 · 농수산물` 단일화·판매 가격 입력란 제거.
