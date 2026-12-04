@@ -57,3 +57,42 @@
 .fd-application-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:#6a7b60;margin-bottom:22px}.fd-supplier-application fieldset{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:17px}.fd-supplier-application-fields{display:flex;flex-direction:column;gap:17px}.fd-supplier-application-fields label{display:flex;flex-direction:column;gap:8px}.fd-supplier-application-fields input,.fd-supplier-application-fields select,.fd-supplier-application-fields textarea{width:100%;min-width:0}.fd-supplier-application input[readonly]{background:#f4f6f1;color:#697660}.fd-supplier-application label small{font-size:11px;font-weight:400;color:#829075}.fd-supplier-application textarea{resize:vertical;line-height:1.7}.fd-supplier-application fieldset>.fd-button{justify-content:center;margin-top:8px}
 @media(max-width:600px){.fd-supplier-application-fields .fd-form-row{grid-template-columns:1fr}.fd-application-summary{font-size:11px;flex-wrap:wrap}}
 .fd-product-image>.fd-grade-badge{left:auto;right:12px;top:12px;max-width:calc(100% - 110px);padding:5px 9px;background:#b53642;color:#fff;border:1px solid #ffffff60;border-radius:5px;font-size:11px;font-weight:650;line-height:1.5;letter-spacing:0;text-align:center;box-shadow:0 2px 8px #70212a28;white-space:normal;overflow-wrap:anywhere}
+
+/* 산지록(SANJIROK) 스타일 주문하기 모달 */
+.fd-order-modal{display:flex;flex-direction:column;gap:14px;padding-top:4px}
+.fd-order-product-card{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:10px;background:#f7f5f0;border:1px solid #e3ded5}
+.fd-order-product-card img{width:54px;height:54px;border-radius:8px;object-fit:cover;flex:0 0 54px;border:1px solid #e1e7df}
+.fd-order-product-card>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.fd-order-product-card strong{font-size:15px;color:#18291f}
+.fd-order-product-card small{font-size:13px;color:var(--fd-muted)}
+.fd-order-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fd-order-field{display:flex;flex-direction:column;gap:6px}
+.fd-order-field>span{font-size:13px;font-weight:700;color:#203f30}
+.fd-order-field>span em{color:#c94b3b;font-style:normal}
+.fd-order-field input,.fd-order-field select{width:100%;height:42px;padding:0 13px;border-radius:8px;border:1px solid #d5ddd3;background:#fff;font-size:14px;color:#18291f;outline:none;transition:border-color .15s}
+.fd-order-field input:focus,.fd-order-field select:focus{border-color:var(--fd-green);box-shadow:0 0 0 3px rgba(49,91,66,.12)}
+.fd-order-readonly{height:42px;display:flex;align-items:center;padding:0 13px;border-radius:8px;background:#f4f7f4;border:1px solid #e1e7df;font-size:15px;font-weight:800;color:var(--fd-deep)}
+.fd-order-section-head{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:14px;border-top:1px solid var(--fd-line)}
+.fd-order-section-head h3{margin:0;font-size:15px;font-weight:800;color:#18291f}
+.fd-order-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#4a574f;cursor:pointer}
+.fd-order-check input{width:16px;height:16px;accent-color:var(--fd-green)}
+.fd-order-postcode{display:flex;gap:8px}
+.fd-order-postcode input{flex:1}
+.fd-order-search-btn{display:inline-flex;align-items:center;gap:6px;padding:0 16px;height:42px;border-radius:8px;border:0;background:var(--fd-deep);color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.fd-order-search-btn:hover{background:var(--fd-green)}
+.fd-order-error{color:#c94b3b;font-size:12px}
+.fd-order-optional{border-top:1px solid var(--fd-line);border-bottom:1px solid var(--fd-line);padding:4px 0}
+.fd-order-optional-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 0;background:none;border:0;font-size:14px;font-weight:700;color:#203f30;cursor:pointer}
+.fd-order-optional-body{padding:8px 0 12px}
+.fd-order-optional-body small{font-size:12px;color:var(--fd-muted)}
+.fd-order-summary-bar{padding:12px 14px;border-radius:8px;background:#f4f7f4;border:1px solid #dce5dd;font-size:13px;color:#4a574f}
+.fd-order-summary-bar p{margin:0}
+.fd-order-summary-bar strong{font-size:17px;color:var(--fd-green)}
+.fd-order-actions-row{display:flex;justify-content:flex-end;gap:10px;padding-top:6px}
+.fd-order-actions-row .fd-button{min-width:110px;justify-content:center}
+@media(max-width:600px){.fd-order-two{grid-template-columns:1fr}}
+
+.fd-product-info-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.fd-product-info-head .fd-eyebrow{margin-bottom:0}
+.fd-gallery-actions{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px}
+.fd-gallery-actions .fd-button{width:100%;justify-content:center}
