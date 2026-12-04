@@ -22,7 +22,7 @@ import { insertPageAfter, resizePage, type InsertPageKind } from "@/lib/page-ope
 import { parseInstruction } from "@/lib/natural-edit";
 import type { ShortcutAction } from "@/lib/editor-shortcuts";
 import { cleanCopy } from "@/lib/copy-review";
-import { bodyItemIndex, elementText, updateBodyItem } from "@/lib/element-style";
+import { bodyItemIndex, elementText, insertBodyItemAfter, removeBodyItem, updateBodyItem } from "@/lib/element-style";
 import { emptyDesignBrief, sectionNames, themes, type DesignElement, type TextFormat, type PhotoFormat, type SectionFormat, type Section, type StudioProject } from "@/lib/studio";
 
 type Tool = EditorTool;
@@ -36,7 +36,7 @@ type Props = {
   imageGenerating:boolean; onGenerateImages:(request?:ImageRequest)=>Promise<void>;
   project: StudioProject; selectedId: string; onSelect: (id: string) => void; onChange: (project: StudioProject) => void;
   onAdd: () => void; onUpload: (target?: string) => void; onPasteImage: (files: File[], target: string) => void; onSave: () => void; onExport: () => void; uploading: boolean; onReview: () => void; onBack: () => void;
-  onEditBrief: () => void; onHelp: () => void; onAISettings: () => void; saveState: "saved" | "saving" | "error";
+  onEditBrief: () => void; onHelp: () => void; onAISettings?: () => void; saveState: "saved" | "saving" | "error";
 };
 export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, onUpload, onPasteImage, onSave, onExport, uploading, onReview, onBack, onEditBrief, onHelp, onAISettings, saveState, imageGenerating, onGenerateImages, onCompose }: Props) {
   const [inlineEditing,setInlineEditing]=useState<InlineTextState|null>(null);
@@ -250,6 +250,14 @@ export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, 
   }
   function duplicateElement() {
     if (!selected) return;
+    const bodyIdx = activeTargets.length <= 1 ? bodyItemIndex(elementTarget) : null;
+    if (bodyIdx !== null) {
+      update({ body: insertBodyItemAfter(selected, bodyIdx) });
+      const nextTarget = `body:${bodyIdx + 1}`;
+      setElementTarget(nextTarget);
+      setSelectionTargets([nextTarget]);
+      return;
+    }
     const parent = documentRef.current?.querySelector<HTMLElement>(`[data-section="${selected.id}"]`);
     if (parent && activeTargets.length) {
       const rect = parent.getBoundingClientRect(), ratio = zoom/100;
@@ -267,7 +275,17 @@ export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, 
     }
   }
   function deleteElement() {
-    if (!selected || !elementTarget.startsWith("extra:")) return;
+    if (!selected) return;
+    const bodyIdx = bodyItemIndex(elementTarget);
+    if (bodyIdx !== null) {
+      const removed = removeBodyItem(selected, bodyIdx);
+      update({ body: removed.body });
+      const nextTarget = removed.remaining > 0 ? `body:${Math.min(bodyIdx, removed.remaining - 1)}` : "section";
+      setElementTarget(nextTarget);
+      setSelectionTargets(nextTarget === "section" ? [] : [nextTarget]);
+      return;
+    }
+    if (!elementTarget.startsWith("extra:")) return;
     update({ elements: selected.elements?.filter(e => `extra:${e.id}` !== elementTarget) }); setElementTarget("section");
   }
   function extraSelected() { return selected?.elements?.find(e => `extra:${e.id}` === elementTarget); }
@@ -342,7 +360,7 @@ export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, 
       commit({...project,sections:project.sections.map(s => s.id === selected.id ? section : s)}); setSelectionTargets([]); setElementTarget("section"); return true;
     }
     if (elementTarget === "section") { const result = remove(); if (!result) setShortcutNotice("표시할 페이지가 하나 이상 필요해요."); return result; }
-    if (elementTarget.startsWith("extra:")) { deleteElement(); return true; }
+    if (elementTarget.startsWith("extra:") || bodyItemIndex(elementTarget) !== null) { deleteElement(); return true; }
     if (photoSelected()) setSelectedPhotoFormat({ hidden: true });
     else if (textSelected()) setSelectedTextFormat({ hidden: true });
     return true;
@@ -473,14 +491,19 @@ export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, 
       else if (request === "공백 정리") { update({title:cleanCopy(selected.title),body:cleanCopy(selected.body)}); response = "공백을 정리했어요."; }
       else if (request === "위로" || request === "아래로") { move(request === "위로" ? -1 : 1); response = "페이지 순서를 변경했어요."; }
       else if (instruction?.type === "text") {
-        const key = instruction.target || (elementTarget === "kicker" ? "kicker" : elementTarget === "body" ? "body" : "title");
-        update({ [key]: instruction.text.slice(0, key === "body" ? 5000 : key === "kicker" ? 200 : 150) }); response = "입력한 문구를 바로 적용했어요.";
+        const bodyIdx = !instruction.target ? bodyItemIndex(elementTarget) : null;
+        if (bodyIdx !== null) {
+          update({ body: updateBodyItem(selected, bodyIdx, instruction.text.slice(0, 5000)) }); response = "선택한 항목의 문구를 바로 적용했어요.";
+        } else {
+          const key = instruction.target || (elementTarget === "kicker" ? "kicker" : elementTarget === "body" ? "body" : "title");
+          update({ [key]: instruction.text.slice(0, key === "body" ? 5000 : key === "kicker" ? 200 : 150) }); response = "입력한 문구를 바로 적용했어요.";
+        }
       } else if (instruction?.type === "format" || instruction?.type === "photo") {
-        const targets = /사진|이미지/.test(request) ? ["image"] : /제목/.test(request) ? ["title"] : activeTargets.length ? activeTargets : [instruction.type === "photo" ? "image" : "title"];
+        const targets = /사진|이미지/.test(request) ? ["image"] : /제목/.test(request) ? ["title"] : activeTargets.length ? activeTargets : elementTarget !== "section" ? [elementTarget] : [instruction.type === "photo" ? "image" : "title"];
         const section = targets.reduce((next, target) => setTargetFormat(next, target, instruction.format), selected);
         commit({ ...project, sections: project.sections.map(s => s.id === selected.id ? section : s) }); response = "요청한 서식을 적용했어요.";
       } else if (instruction?.type === "move") {
-        const section = moveTargets(selected, /사진|이미지/.test(request) ? ["image"] : /제목/.test(request) ? ["title"] : activeTargets.length ? activeTargets : ["title"], instruction.x, instruction.y);
+        const section = moveTargets(selected, /사진|이미지/.test(request) ? ["image"] : /제목/.test(request) ? ["title"] : activeTargets.length ? activeTargets : elementTarget !== "section" ? [elementTarget] : ["title"], instruction.x, instruction.y);
         commit({ ...project, sections: project.sections.map(s => s.id === selected.id ? section : s) }); response = "선택한 요소를 이동했어요.";
       } else if (instruction?.type === "action") {
         if (instruction.action === "hide" || instruction.action === "show") { const hidden = instruction.action === "hide"; if (elementTarget === "section") { if (!hidden || visible.length > 1) update({ visible: !hidden }); } else batchFormat({ hidden }); }
@@ -518,7 +541,7 @@ export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, 
       if (transform.suppressClick.current || transform.dragging || !(event.target instanceof Element)) return;
       if (event.target.closest('[data-section],button,input,textarea,select,a,.canvas-selection,.canvas-inline-editor')) return;
       clearElementSelection();
-    }}><div className="os-document-row"><div className="os-document-column" style={{ width: 860 * zoom / 100 }}><div className="os-document-label"><span>{project.product.name}</span><span>{visible.length}개 표시</span></div><div className="os-document-frame"><div className="os-document-scale" ref={documentRef} style={{ zoom: zoom / 100 }}><DetailPage onDeletePage={id=>{deleteCanvasPage(id);}} onInsertPage={insertCanvasPage} onResizePage={(id,height)=>commit(resizePage(trackedProject.current,id,height))} project={transform.preview || project} selected={selected?.id} selectedElement={elementTarget} selectedElements={activeTargets} onSelectElement={selectElement} onEditText={startInline} onSelect={id => select(id)} /></div></div></div><div className="os-floating-tools" style={project.supplyProductId ? {marginTop:24+brandCoverHeight*zoom/100} : undefined} aria-label="선택한 페이지 작업"><span>{selectedIndex + 1}</span><button aria-label="선택 페이지 위로" title="위로 이동" disabled={selectedIndex === 0} onClick={() => move(-1)}><ArrowUp size={14} /></button><button aria-label="선택 페이지 아래로" title="아래로 이동" disabled={selectedIndex === project.sections.length - 1} onClick={() => move(1)}><ArrowDown size={14} /></button><i /><button aria-label="선택 페이지 복제" title="페이지 복제" disabled={project.sections.length >= 30} onClick={duplicate}><Copy size={14} /></button><button aria-label="선택 페이지 숨김 전환" title={selected?.visible ? "페이지 숨기기" : "페이지 표시하기"} disabled={selected?.visible && visible.length === 1} onClick={toggle}>{selected?.visible ? <Eye size={14} /> : <EyeOff size={14} />}</button><button aria-label="선택 페이지 삭제" title="페이지 삭제" disabled={selected?.visible && visible.length === 1} onClick={remove}><Trash2 size={14} /></button></div></div>{inlineEditing && <InlineTextEditor key={`${inlineEditing.sectionId}:${inlineEditing.target}`} editing={inlineEditing} onCommit={finishInline} onCancel={()=>setInlineEditing(null)}/>}{!inlineEditing && transform.box && <div className="canvas-selection" style={transform.box}>{["nw","n","ne","e","se","s","sw","w"].map(corner => <button key={corner} className={`resize-${corner}`} data-resize={corner} aria-label={`Resize ${corner}`} />)}</div>}</div>{shortcutNotice && <div className="os-shortcut-status" role="status">{shortcutNotice}</div>}<div className="os-zoom"><button aria-label="구성안 축소" onClick={() => setZoom(Math.max(25, zoom - 5))}><ZoomOut size={14} /></button><select aria-label="구성안 배율" value={zoom} onChange={e => setZoom(Number(e.target.value))}>{Array.from({ length: 16 }, (_, i) => 25 + i * 5).map(value => <option key={value} value={value}>{value}%</option>)}</select><button aria-label="구성안 확대" onClick={() => setZoom(Math.min(100, zoom + 5))}><ZoomIn size={14} /></button></div></section>
+    }}><div className="os-document-row"><div className="os-document-column" style={{ width: 860 * zoom / 100 }}><div className="os-document-label"><span>{project.product.name}</span><span>{visible.length}개 표시</span></div><div className="os-document-frame"><div className="os-document-scale" ref={documentRef} style={{ zoom: zoom / 100 }}><DetailPage onDeletePage={id=>{deleteCanvasPage(id);}} onInsertPage={insertCanvasPage} onResizePage={(id,height)=>commit(resizePage(trackedProject.current,id,height))} project={transform.preview || project} selected={selected?.id} selectedElement={elementTarget} selectedElements={activeTargets} onSelectElement={selectElement} onEditText={startInline} onSelect={id => select(id)} /></div></div></div><div className="os-floating-tools" style={project.supplyProductId ? {marginTop:24+brandCoverHeight*zoom/100} : undefined} aria-label="선택한 페이지 작업"><span>{selectedIndex + 1}</span><button aria-label="선택 페이지 위로" title="위로 이동" disabled={selectedIndex === 0} onClick={() => move(-1)}><ArrowUp size={14} /></button><button aria-label="선택 페이지 아래로" title="아래로 이동" disabled={selectedIndex === project.sections.length - 1} onClick={() => move(1)}><ArrowDown size={14} /></button><i /><button aria-label="선택 페이지 복제" title="페이지 복제" disabled={project.sections.length >= 30} onClick={duplicate}><Copy size={14} /></button><button aria-label="선택 페이지 숨김 전환" title={selected?.visible ? "페이지 숨기기" : "페이지 표시하기"} disabled={selected?.visible && visible.length === 1} onClick={toggle}>{selected?.visible ? <Eye size={14} /> : <EyeOff size={14} />}</button><button aria-label="선택 페이지 삭제" title="페이지 삭제" disabled={selected?.visible && visible.length === 1} onClick={remove}><Trash2 size={14} /></button></div></div>{inlineEditing && <InlineTextEditor key={`${inlineEditing.sectionId}:${inlineEditing.target}`} editing={inlineEditing} onCommit={finishInline} onCancel={()=>setInlineEditing(null)}/>}{!inlineEditing && transform.box && <div className={`canvas-selection ${assistantBusy ? "is-busy" : ""}`} style={transform.box}>{["nw","n","ne","e","se","s","sw","w"].map(corner => <button key={corner} className={`resize-${corner}`} data-resize={corner} aria-label={`Resize ${corner}`} />)}</div>}</div>{shortcutNotice && <div className="os-shortcut-status" role="status">{shortcutNotice}</div>}<div className="os-zoom"><button aria-label="구성안 축소" onClick={() => setZoom(Math.max(25, zoom - 5))}><ZoomOut size={14} /></button><select aria-label="구성안 배율" value={zoom} onChange={e => setZoom(Number(e.target.value))}>{Array.from({ length: 16 }, (_, i) => 25 + i * 5).map(value => <option key={value} value={value}>{value}%</option>)}</select><button aria-label="구성안 확대" onClick={() => setZoom(Math.min(100, zoom + 5))}><ZoomIn size={14} /></button></div></section>
 
     <aside className="os-inspector" ref={propertiesRef}><div className="os-inspector-heading"><Settings2 size={15} /><strong>페이지 편집</strong><span className={`os-save-dot ${saveState}`} /> <small>{saveState === "saved" ? "저장됨" : saveState === "error" ? "저장 실패" : "저장 중"}</small></div><div className="os-inspector-tabs"><button className={panel === "edit" ? "selected" : ""} onClick={() => setPanel("edit")}><Settings2 size={12} />편집</button><button className={panel === "assistant" ? "selected" : ""} onClick={() => setPanel("assistant")}><MessageSquareText size={12} />수정 도우미</button></div><div className="os-inspector-scroll">{elementNotice && <p className="os-element-notice" role="status">{elementNotice}</p>}{selected && <div className="os-selected-context"><span className="section-kind">{sectionNames[selected.kind]}</span><span>{selectedIndex + 1}페이지에 적용</span><p>{selected.title || "제목 없는 페이지"}</p></div>}
       {panel === "assistant" ? <div className="os-conversation"><div className="os-assistant-intro"><Sparkles size={17} /><strong>선택한 페이지를 빠르게 수정해요.</strong><p>정해진 명령으로 제목·본문·순서를 바꿀 수 있어요.</p><div><button onClick={() => setCommand("제목: ")}>제목 바꾸기</button><button onClick={() => setCommand("공백 정리")}>공백 정리</button><button onClick={() => setCommand("복제")}>페이지 복제</button></div></div>{messages.map(message => <div className="os-message-pair" key={message.id}><p className="os-user-message">{message.request}</p><div className={`os-reply ${message.success ? "success" : ""}`}><span>{message.success ? <Check size={12} /> : <CircleHelp size={12} />}{message.success ? "수정 완료" : "명령 확인"}</span><p>{message.response}</p></div></div>)}</div> : <div className="os-property-content"><div className="os-property-title"><strong>{title === "페이지" ? "페이지 구성" : title}</strong><small>선택한 페이지에 바로 반영돼요</small></div>
@@ -529,7 +552,7 @@ export function OutlineStudio({ project, selectedId, onSelect, onChange, onAdd, 
         {tool === "color" && <><p className="os-tool-description">전체 상세페이지에 적용할 테마를 골라보세요.</p><div className="os-theme-list">{Object.entries(themes).map(([key, theme]) => <button key={key} className={project.product.theme === key ? "selected" : ""} onClick={() => commit({ ...project, product: { ...project.product, theme: key as StudioProject["product"]["theme"] } })}><span style={{ background: theme.light }}><i style={{ background: theme.accent }} /><i style={{ background: theme.accent, opacity: .35 }} /></span><strong>{theme.name}</strong>{project.product.theme === key && <Check size={12} />}</button>)}</div></>}
         {selected && <div className="os-section-actions"><button disabled={selected.visible && visible.length === 1} onClick={toggle}>{selected.visible ? <EyeOff size={13} /> : <Eye size={13} />}{selected.visible ? "완성본에서 숨기기" : "완성본에 표시하기"}</button><button disabled={project.sections.length >= 30} onClick={duplicate}><Copy size={13} />복제</button></div>}
       </div>}
-    </div><CommandComposer canHook={["title","body","kicker"].includes(elementTarget)||["text","badge"].includes(extraSelected()?.type || "")} value={command} onChange={setCommand} onSend={(text,attachments) => submitCommand(text,attachments)} busy={assistantBusy} selectedLabel={`${selectedIndex + 1}페이지 · ${({title:"제목",body:"본문",kicker:"서브",image:"사진",section:"페이지"} as Record<string,string>)[elementTarget] || "선택 요소"}`}  onSettings={onAISettings} /><div className="os-inspector-footer"><button onClick={onReview}><ListChecks size={14} />다음: 문구 검수<ArrowRight size={13} /></button></div></aside>
+    </div><CommandComposer canHook={["title","body","kicker"].includes(elementTarget)||bodyItemIndex(elementTarget)!==null||["text","badge"].includes(extraSelected()?.type || "")} value={command} onChange={setCommand} onSend={(text,attachments) => submitCommand(text,attachments)} busy={assistantBusy} selectedLabel={(() => { const idx = bodyItemIndex(elementTarget); const extra = extraSelected(); const label = idx !== null ? `본문 항목 ${idx + 1}` : extra ? (extra.type === "image" ? "추가 사진" : extra.type === "badge" ? "배지" : "추가 텍스트") : ({title:"제목",body:"본문",kicker:"서브",image:"사진",section:"페이지"} as Record<string,string>)[elementTarget] || "선택 요소"; return `${selectedIndex + 1}페이지 · ${label}`; })()}  onSettings={onAISettings} /><div className="os-inspector-footer"><button onClick={onReview}><ListChecks size={14} />다음: 문구 검수<ArrowRight size={13} /></button></div></aside>
     {shortcutsOpen && <ShortcutGuide onClose={() => setShortcutsOpen(false)} />}
   </div>;
 }

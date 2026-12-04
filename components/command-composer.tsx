@@ -7,7 +7,7 @@ import { FileText, ImageIcon, LoaderCircle, Mic, MicOff, Plus, Send, Settings2, 
 type RecognitionResult = {isFinal:boolean;0:{transcript:string}};
 type Recognition = {lang:string;interimResults:boolean;continuous:boolean;onresult:((event:{resultIndex:number;results:ArrayLike<RecognitionResult>})=>void)|null;onerror:((event:{error:string})=>void)|null;onend:(()=>void)|null;start:()=>void;stop:()=>void;abort:()=>void};
 type RecognitionWindow = Window & {SpeechRecognition?:new()=>Recognition;webkitSpeechRecognition?:new()=>Recognition};
-type Props = {value:string;onChange:(value:string)=>void;onSend:(value:string,attachments:AssistantAttachment[])=>Promise<boolean|undefined>;busy:boolean;canHook:boolean;selectedLabel:string;onSettings:()=>void};
+type Props = {value:string;onChange:(value:string)=>void;onSend:(value:string,attachments:AssistantAttachment[])=>Promise<boolean|undefined>;busy:boolean;canHook:boolean;selectedLabel:string;onSettings?:()=>void};
 
 export function CommandComposer({value,onChange,onSend,busy,canHook,selectedLabel,onSettings}:Props){
   const [supported,setSupported]=useState(false),[listening,setListening]=useState(false),[interim,setInterim]=useState(""),[error,setError]=useState(""),[uploading,setUploading]=useState(false);
@@ -52,8 +52,8 @@ export function CommandComposer({value,onChange,onSend,busy,canHook,selectedLabe
     instance.onend=()=>{setListening(false);setInterim("");const final=[prefix,transcript.trim()].filter(Boolean).join(" ");if(transcript.trim()&&!failed){latest.current.onChange(final);void send(final);}};
     setError("");setInterim("");try{instance.start();setListening(true);}catch{setError("마이크를 시작하지 못했어요. 잠시 후 다시 시도해주세요.");}
   }
-  return <div className={`os-voice-composer ${listening?"listening":""}`}>
-    <div className="composer-heading"><span><span/>{selectedLabel}</span><button onClick={onSettings} aria-label="AI 연결 설정"><Settings2 size={12}/>AI 설정</button></div>
+  return <div className={`os-voice-composer ${listening?"listening":""} ${busy?"is-busy":""}`}>
+    <div className="composer-heading"><span><span/>{selectedLabel}</span>{onSettings && <button onClick={onSettings} aria-label="AI 연결 설정"><Settings2 size={12}/>AI 설정</button>}</div>
     <div className="composer-quick-actions"><button title={canHook?"선택한 글 박스만 후킹 문구로 수정":"후킹할 글 박스를 먼저 선택해주세요"} disabled={busy||listening||uploading||!canHook} onClick={()=>void send(hookCopyRequest)}>선택 후킹</button></div>
     <input ref={fileInput} type="file" hidden multiple aria-label="채팅 첨부파일 선택" accept=".jpg,.jpeg,.png,.webp,.avif,.txt,.md,.csv,.xlsx" onChange={e=>void attachFiles(e.target.files)}/>
     {attachments.length>0&&<div className="composer-attachments" aria-label="첨부파일 목록">{attachments.map(file=><div key={file.id} className="composer-attachment" title={file.type==="text"&&file.truncated?"토큰 절약을 위해 앞 2,000자만 참고해요. AI 요청 전송 시 Gemini에 전달됩니다.":"AI 요청 전송 시 Gemini에 참고 자료로 전달됩니다."}>{file.type==="image"?<ImageIcon size={13}/>:<FileText size={13}/>}<span>{file.name}{file.type==="text"&&file.truncated?" · 일부":""}</span><button type="button" disabled={busy||uploading||listening} aria-label={`${file.name} 첨부 제거`} onClick={()=>setAttachments(current=>current.filter(a=>a.id!==file.id))}><X size={12}/></button></div>)}</div>}
@@ -66,6 +66,6 @@ export function CommandComposer({value,onChange,onSend,busy,canHook,selectedLabe
       </div>
     </form>
     {listening&&<div className="voice-live-status" role="status"><span className="voice-wave" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{animationDelay:`${i*.12}s`}}/>)}</span><span>음성 인식 중… 말씀해주세요</span></div>}
-    {uploading&&<p className="composer-transcript" role="status">파일을 첨부하고 있어요…</p>}{interim&&<p className="composer-transcript" role="status">{interim}</p>}{error&&<p className="composer-error" role="alert">{error}</p>}
+    {busy&&<p className="composer-transcript" role="status">선택한 요소를 AI로 수정하고 있어요…</p>}{uploading&&<p className="composer-transcript" role="status">파일을 첨부하고 있어요…</p>}{interim&&<p className="composer-transcript" role="status">{interim}</p>}{error&&<p className="composer-error" role="alert">{error}</p>}
   </div>;
 }

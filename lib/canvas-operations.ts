@@ -1,5 +1,5 @@
 import { fontCatalog } from "./fonts";
-import { elementText } from "./element-style";
+import { bodyItemIndex, elementText } from "./element-style";
 import type { DesignElement, PhotoFormat, Section, TextFormat } from "./studio";
 export type CanvasFormat = TextFormat & PhotoFormat;
 export type ElementMetric = { x: number; y: number; width: number; height: number; fontSize: number; textFormat?: TextFormat };
@@ -11,14 +11,16 @@ export function measureElement(node: HTMLElement, parent: DOMRect, ratio: number
 export function targetFormat(section: Section, target: string): CanvasFormat {
   const extra = section.elements?.find(e => `extra:${e.id}` === target);
   if (extra) return (extra.type === "image" ? extra.photoFormat : extra.format) || {};
-  return (section.format?.[target as "title" | "body" | "kicker" | "image"] || {}) as CanvasFormat;
+  const resolved = bodyItemIndex(target) !== null ? "body" : target;
+  return (section.format?.[resolved as "title" | "body" | "kicker" | "image"] || {}) as CanvasFormat;
 }
 export function setTargetFormat(section: Section, target: string, patch: Partial<CanvasFormat>): Section {
   const extra = section.elements?.find(e => `extra:${e.id}` === target);
   if((target==="image"||extra?.type==="image") && patch.width!==undefined && patch.widthPx===undefined)patch={...patch,widthPx:undefined};
   if (extra) return { ...section, elements: section.elements?.map(e => e.id === extra.id ? e.type === "image" ? { ...e, photoFormat: { ...e.photoFormat, ...patch } } : { ...e, format: { ...e.format, ...patch } } : e) };
-  if (!["title", "body", "kicker", "image"].includes(target)) return section;
-  return { ...section, format: { ...section.format, [target]: { ...targetFormat(section, target), ...patch } } };
+  const resolved = bodyItemIndex(target) !== null ? "body" : target;
+  if (!["title", "body", "kicker", "image"].includes(resolved)) return section;
+  return { ...section, format: { ...section.format, [resolved]: { ...targetFormat(section, resolved), ...patch } } };
 }
 export function targetsIn(section: Section) { return ["title", "kicker", "body", ...(section.image ? ["image"] : []), ...(section.elements || []).map(e => `extra:${e.id}`)]; }
 export function groupedTargets(section: Section, target: string) { const group = targetFormat(section, target).groupId; return group ? targetsIn(section).filter(t => targetFormat(section, t).groupId === group) : [target]; }

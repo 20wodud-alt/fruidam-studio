@@ -27,6 +27,30 @@
 .outline-studio .os-pages .os-brand-cover-link > small {color:#d1d8bf}
 .outline-studio .composer-mic.active {background: var(--editor-accent)}
 .outline-studio .os-voice-composer.listening {border-color: var(--editor-accent);box-shadow:0 0 0 2px #426c4c10}
+@property --ai-ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes aiRingSpin {
+  to { --ai-ring-angle: 360deg; }
+}
+.outline-studio .os-voice-composer.is-busy {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    conic-gradient(from var(--ai-ring-angle), #dce4dd 0deg, #dce4dd 230deg, #6f9d79 295deg, #426c4c 335deg, #dce4dd 360deg) border-box;
+  animation: aiRingSpin 1.4s linear infinite;
+  box-shadow: 0 0 14px rgba(66, 108, 76, 0.16);
+}
+.outline-studio .canvas-selection.is-busy {
+  border: 2.5px solid transparent;
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    conic-gradient(from var(--ai-ring-angle), #dce4dd 0deg, #dce4dd 230deg, #6f9d79 295deg, #426c4c 335deg, #dce4dd 360deg) border-box;
+  animation: aiRingSpin 1.3s linear infinite;
+  box-shadow: 0 0 14px rgba(66, 108, 76, 0.22);
+}
 .outline-studio .voice-wave i {background: var(--editor-accent)}
 .outline-studio input[type="range"],.outline-studio input[type="checkbox"] {
   accent-color: var(--editor-accent);

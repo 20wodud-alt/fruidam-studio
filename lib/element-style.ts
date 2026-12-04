@@ -42,6 +42,21 @@ export function updateBodyItem(section: Section, index: number, text: string): s
   items[index] = section.kind === "faq" ? text.trim() : text.replace(/\r?\n+/g, " ").trim();
   return items.filter(Boolean).join(section.kind === "faq" ? "\n\n" : "\n");
 }
+export function insertBodyItemAfter(section: Section, index: number, text?: string): string {
+  const items = splitBodyItems(section);
+  const source = items[index] ?? items.at(-1) ?? "";
+  const nextText = (text ?? source).trim();
+  if (!nextText) return section.body;
+  const insertAt = Math.min(items.length, Math.max(0, index + 1));
+  items.splice(insertAt, 0, section.kind === "faq" ? nextText : nextText.replace(/\r?\n+/g, " "));
+  return items.filter(Boolean).join(section.kind === "faq" ? "\n\n" : "\n");
+}
+export function removeBodyItem(section: Section, index: number): { body: string; remaining: number } {
+  const items = splitBodyItems(section);
+  if (index < 0 || index >= items.length) return { body: section.body, remaining: items.length };
+  items.splice(index, 1);
+  return { body: items.filter(Boolean).join(section.kind === "faq" ? "\n\n" : "\n"), remaining: items.length };
+}
 export function elementText(section: Section, target: string) {
   if (target === "title") return section.title;
   if (target === "body") return section.body;

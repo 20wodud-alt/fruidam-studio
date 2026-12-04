@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { bodyItemIndex, insertBodyItemAfter } from "@/lib/element-style";
 import { duplicateTargets, groupedTargets, measureElement, moveTargets, resizeTargets, targetFormat, type ElementMetric } from "@/lib/canvas-operations";
 import type { StudioProject } from "@/lib/studio";
 type Props = { project: StudioProject; selectedId: string; targets: string[]; zoom: number; viewportRef: RefObject<HTMLDivElement | null>; documentRef: RefObject<HTMLDivElement | null>; onCommit: (project: StudioProject) => void; onSelect: (id: string, targets: string[], active?: string) => void };
@@ -30,7 +31,8 @@ export function useCanvasTransform(props: Props) {
       for (const key of targets) { const item = parent.querySelector<HTMLElement>(`[data-element="${key}"]`); if (item) metrics[key] = measureElement(item,sectionRect,ratio); }
       const unlocked = targets.filter(t => !targetFormat(section, t).locked);
       const copy = !handle && (event.ctrlKey || event.metaKey || event.altKey);
-      const duplicated = copy ? duplicateTargets(section, unlocked, metrics) : null;
+      const bodyCopyIdx = copy && unlocked.length === 1 ? bodyItemIndex(unlocked[0]) : null;
+      const duplicated = copy ? (bodyCopyIdx !== null ? { section: { ...section, body: insertBodyItemAfter(section, bodyCopyIdx) }, targets: [`body:${bodyCopyIdx + 1}`] } : duplicateTargets(section, unlocked, metrics)) : null;
       const workingSection = duplicated?.section || section, workingTargets = duplicated?.targets || unlocked;
       const startX = event.clientX, startY = event.clientY;
       let changed = false, final: StudioProject | null = null;
@@ -41,8 +43,8 @@ export function useCanvasTransform(props: Props) {
         if (!workingTargets.length) return;
         let dx = (e.clientX - startX) / ratio, dy = (e.clientY - startY) / ratio;
         if (!handle && e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
-        if (Math.abs(dx) + Math.abs(dy) < 2 && !copy) return;
-        if(!changed){viewport!.setPointerCapture(event.pointerId);setDragging(true);}
+        if (Math.abs(dx) + Math.abs(dy) < 3) return;
+        if(!changed){viewport!.setPointerCapture(event.pointerId);setDragging(true);document.body.style.cursor = copy ? "copy" : "";}
         changed = true;
         const direction = handle?.dataset.resize || "se";
         let next = workingSection;
@@ -50,11 +52,14 @@ export function useCanvasTransform(props: Props) {
           let sx = /e|w/.test(direction) ? Math.max(.2, 1 + dx * (direction.includes("w") ? -1 : 1) / Math.max(30, groupWidth)) : 1, sy = /n|s/.test(direction) ? Math.max(.2, 1 + dy * (direction.includes("n") ? -1 : 1) / Math.max(30, groupHeight)) : 1;
           if (e.shiftKey) sx = sy = Math.max(sx, sy);
           next = resizeTargets(workingSection, workingTargets, metrics, sx, sy, direction.includes("w") ? dx : 0, direction.includes("n") ? dy : 0);
-        } else next = moveTargets(workingSection, workingTargets, dx, dy);
+        } else if (bodyCopyIdx === null) {
+          next = moveTargets(workingSection, workingTargets, dx, dy);
+        }
         final = { ...p.project, sections: p.project.sections.map(s => s.id === sectionId ? next : s) }; setPreview(final);
       }
       function end(e: PointerEvent) {
-        if (e.type !== "pointercancel" && workingTargets.length && (changed || copy)) { const next = final || { ...p.project, sections: p.project.sections.map(s => s.id === sectionId ? workingSection : s) }; p.onCommit(next); p.onSelect(sectionId, workingTargets, copy ? workingTargets.at(-1) : targets.includes(target) ? target : targets.at(-1)); }
+        document.body.style.cursor = "";
+        if (e.type !== "pointercancel" && workingTargets.length && changed) { const next = final || { ...p.project, sections: p.project.sections.map(s => s.id === sectionId ? workingSection : s) }; p.onCommit(next); p.onSelect(sectionId, workingTargets, copy ? workingTargets.at(-1) : targets.includes(target) ? target : targets.at(-1)); }
         setPreview(null); setDragging(false); try { viewport!.releasePointerCapture(event.pointerId); } catch {}
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); setTimeout(() => { suppressClick.current = false; }, 0); disposeGesture = undefined;
       }

@@ -147,9 +147,9 @@ ${brandCoverStyles}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary>.dp-kicker{background:var(--accent);color:#fff}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary h2{color:#20251f !important}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-points{grid-template-columns:1fr 1fr !important;gap:20px}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 18px;gap:14px}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point-thumb{width:136px;height:136px;border-radius:50%;border:3px solid var(--light)}
-.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point-copy{align-items:center;text-align:center}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point{display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:0;gap:0;overflow:hidden}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point-thumb{width:100%;height:220px;border-radius:0;border:0;object-fit:cover;display:block}
+.product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-summary .dp-point-copy{align-items:center;text-align:center;padding:18px 20px 22px;gap:10px}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards{padding:84px 56px;background:var(--light);color:#20251f}
 .product-page .dp-section:not([data-skin]):not(.dp-canvas-blank):not(.dp-canvas-photo).dp-benefits.is-review-cards h2{color:var(--accent) !important;margin-bottom:10px}
 .product-page .dp-review-sub{font-size:20px;color:#3d423c;margin:0 auto 30px;font-weight:600}
