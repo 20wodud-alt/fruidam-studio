@@ -173,13 +173,54 @@
 .fd-market-row-stat{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700}
 
 /* 마이페이지 */
-.fd-mypage-stack{display:flex;flex-direction:column;gap:16px}
-.fd-mypage-card{padding:22px;border-radius:14px;background:#fff;border:1px solid var(--fd-line)}
-.fd-mypage-card h3{margin:0 0 12px;font-size:16px;color:#18291f}
-.fd-mypage-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.fd-mypage-grid>div{padding:12px 14px;border-radius:10px;background:#f8f9f3;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:4px}
+.fd-mypage-stack{display:flex;flex-direction:column;gap:14px}
+.fd-mypage-card{padding:18px 20px;border-radius:12px;background:#fff;border:1px solid #e4e8e0}
+.fd-mypage-card h3{margin:0 0 12px;font-size:15px;font-weight:700;color:#1f2c24}
+.fd-mypage-card.fd-profile-card h3{padding-bottom:10px;border-bottom:1px solid #ecefe9;margin-bottom:14px}
+.fd-mypage-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.fd-mypage-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.fd-mypage-grid>div{padding:10px 12px;border-radius:10px;background:#f8f9f3;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:3px}
 .fd-mypage-grid small{font-size:11px;color:var(--fd-muted)}
 .fd-mypage-grid strong{font-size:14px;color:#18291f}
+.fd-profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 14px}
+.fd-profile-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.fd-profile-field{display:flex;flex-direction:column;gap:5px}
+.fd-profile-field.full{grid-column:1 / -1}
+.fd-profile-field label{font-size:12px;font-weight:500;color:#68736c}
+.fd-profile-input{height:38px;padding:0 12px;border-radius:8px;border:1px solid #e2e6df;background:#f8f9f7;font-size:13.5px;color:#36423b;display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-profile-pw-btn{height:38px;width:100%;border-radius:8px;border:1px solid #2b593c;background:#fff;color:#2b593c;font-size:13.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.fd-profile-pw-btn:hover:not(:disabled){background:#f2f7f3}
+.fd-profile-pw-btn:disabled{opacity:.6;cursor:not-allowed}
+.fd-toggle{position:relative;display:inline-flex;align-items:center;width:44px;height:24px;flex-shrink:0;cursor:pointer}
+.fd-toggle input{opacity:0;width:0;height:0;position:absolute}
+.fd-toggle-track{width:44px;height:24px;border-radius:999px;background:#d3d8d4;transition:background .2s;position:relative}
+.fd-toggle-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:transform .2s}
+.fd-toggle input:checked+.fd-toggle-track{background:#2b593c}
+.fd-toggle input:checked+.fd-toggle-track::after{transform:translateX(20px)}
+.fd-badge-ok{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;background:#eaf4ec;color:#25603a;font-size:11.5px;font-weight:700}
+.fd-badge-wait{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;background:#fef3e2;color:#9a5b13;font-size:11.5px;font-weight:700}
+.fd-wallet-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.fd-wallet-box{padding:22px 18px;border-radius:10px;border:1px solid #eef1ec;background:#f7f8f6;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .15s,background .15s}
+.fd-wallet-box span{font-size:12px;color:#68736c;font-weight:500}
+.fd-wallet-box strong{font-size:21px;font-weight:800;color:#1b2820;letter-spacing:-0.02em}
+.fd-wallet-box.active{border:1.5px solid #2b593c;background:#fff}
+.fd-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid #ecefe9;margin-bottom:12px}
+.fd-wallet-head h3{margin:0;padding:0;border:0}
+.fd-wallet-actions{display:flex;align-items:center;gap:8px}
+.fd-wallet-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 14px;font-size:12.5px;color:#55635a}
+.fd-wallet-toolbar input[type="date"]{height:34px;padding:0 10px;border-radius:7px;border:1px solid #dde2da;background:#fff;font-size:12.5px;color:#27352c}
+.fd-wallet-list{border:1px solid #ecefe9;border-radius:10px;overflow:hidden}
+.fd-wallet-row{display:grid;grid-template-columns:130px 64px 140px 1fr 125px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #f0f3ee;font-size:13px;color:#27352c}
+.fd-wallet-row:last-child{border-bottom:0}
+.fd-wallet-row .time{font-size:12px;color:#78837c}
+.fd-wallet-row .kind{font-weight:700}
+.fd-wallet-row .kind.plus{color:#2b593c}
+.fd-wallet-row .order{font-size:12.5px;color:#66716a;font-variant-numeric:tabular-nums}
+.fd-wallet-row .memo{color:#49564e;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fd-wallet-row .amount{text-align:right;display:flex;flex-direction:column;gap:2px}
+.fd-wallet-row .amount strong{font-size:14px;font-weight:700;color:#1b2820}
+.fd-wallet-row .amount strong.plus{color:#2b593c}
+.fd-wallet-row .amount small{font-size:11.5px;color:#828d86}
 .fd-mypage-copy-row{display:flex;align-items:center;gap:10px;margin-top:10px}
 .fd-mypage-code{padding:8px 14px;border-radius:8px;background:#f4f7f4;border:1px solid var(--fd-line);font-size:15px;font-weight:800;letter-spacing:1px;color:var(--fd-deep)}
 .fd-mypage-copy-row input{flex:1;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--fd-line);background:#f8f9f3;font-size:13px;color:#2e4035}
@@ -193,7 +234,8 @@
 @media(max-width:600px){
   .fd-nav-dropdown{position:static;box-shadow:none;border:0;padding:4px 0 4px 12px;background:transparent}
   .fd-cart-item{grid-template-columns:20px 52px 1fr;gap:10px}
-  .fd-mypage-grid,.fd-month-grid,.fd-market-row{grid-template-columns:1fr}
+  .fd-mypage-grid,.fd-mypage-grid.cols-3,.fd-profile-grid,.fd-profile-grid.cols-3,.fd-wallet-cards,.fd-month-grid,.fd-market-row{grid-template-columns:1fr}
+  .fd-wallet-row{grid-template-columns:1fr 1fr;gap:6px}
 }
 
 /* 주문입력 (/orders/input) */

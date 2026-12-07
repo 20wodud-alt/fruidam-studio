@@ -2,16 +2,20 @@
 import { supplierBusinessTypes, type Member, type SupplierApplication } from "@/lib/commerce";
 import { LoaderCircle, Save } from "lucide-react";
 
-const fields=["businessType","representative","phone","address","businessNumber","mainProducts","introduction"] as const;
+const fields=["businessType","representative","brandName","businessCategory","phone","tel","fax","orderEmail","settlementEmail","address","businessNumber","mainProducts","introduction"] as const;
 export function readSupplierApplication(form:FormData){return Object.fromEntries(fields.map(key=>[key,String(form.get(key)||"")]));}
 
 export function SupplierApplicationFields({value}:{value?:SupplierApplication}){
   return <div className="fd-supplier-application-fields">
     <div className="fd-form-row"><label>업체 유형<select name="businessType" defaultValue={value?.businessType||""}><option value="">선택해주세요</option>{Object.entries(supplierBusinessTypes).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>대표자명<input name="representative" defaultValue={value?.representative||""} maxLength={60} autoComplete="name"/></label></div>
-    <div className="fd-form-row"><label>연락처<input name="phone" type="tel" defaultValue={value?.phone||""} maxLength={30} autoComplete="tel" placeholder="예: 010-1234-5678"/></label><label>사업자등록번호 (선택)<input name="businessNumber" defaultValue={value?.businessNumber||""} maxLength={12} inputMode="numeric" placeholder="예: 123-45-67890"/></label></div>
-    <label>농가·업체 주소<input name="address" defaultValue={value?.address||""} maxLength={300} autoComplete="street-address"/></label>
-    <label>주요 취급 과일<input name="mainProducts" defaultValue={value?.mainProducts||""} maxLength={300} placeholder="예: 사과, 감귤, 샤인머스캣"/></label>
-    <label>농가·업체 소개<textarea name="introduction" defaultValue={value?.introduction||""} maxLength={2000} rows={5} placeholder="농가 소개, 공급 가능한 상품과 위탁 배송 준비 상황 등을 작성해주세요."/></label>
+    <div className="fd-form-row"><label>브랜드명 (선택)<input name="brandName" defaultValue={value?.brandName||""} maxLength={60} placeholder="예: 산지록"/></label><label>사업자등록번호 (선택)<input name="businessNumber" defaultValue={value?.businessNumber||""} maxLength={12} inputMode="numeric" placeholder="예: 123-45-67890"/></label></div>
+    <label>업태/종목 (선택)<input name="businessCategory" defaultValue={value?.businessCategory||""} maxLength={100} placeholder="예: 도매 및 소매업 / 전자상거래 소매업"/></label>
+    <div className="fd-form-row"><label>휴대폰<input name="phone" type="tel" defaultValue={value?.phone||""} maxLength={30} autoComplete="tel" placeholder="예: 010-1234-5678"/></label><label>전화번호 (선택)<input name="tel" type="tel" defaultValue={value?.tel||""} maxLength={30} placeholder="예: 02-123-4567"/></label></div>
+    <div className="fd-form-row"><label>팩스 (선택)<input name="fax" type="tel" defaultValue={value?.fax||""} maxLength={30} placeholder="예: 02-123-4568"/></label><label>발주 이메일 (선택)<input name="orderEmail" type="email" defaultValue={value?.orderEmail||""} maxLength={254} placeholder="비워두면 로그인 이메일 사용"/></label></div>
+    <label>정산 이메일 (선택)<input name="settlementEmail" type="email" defaultValue={value?.settlementEmail||""} maxLength={254} placeholder="비워두면 로그인 이메일 사용"/></label>
+    <label>사업장 주소<input name="address" defaultValue={value?.address||""} maxLength={300} autoComplete="street-address"/></label>
+    <label>주요 취급 품목<input name="mainProducts" defaultValue={value?.mainProducts||""} maxLength={300} placeholder="예: 사과, 감귤, 샤인머스캣"/></label>
+    <label>업체 소개 (선택)<textarea name="introduction" defaultValue={value?.introduction||""} maxLength={2000} rows={5} placeholder="업체 소개, 취급 상품이나 판매·공급 준비 상황 등을 작성해주세요."/></label>
   </div>;
 }
 

@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, CreditCard, Link2, Package, ShieldCheck, Store, User } from "lucide-react";
+import { ArrowRight, Check, Copy, CreditCard, Download, Link2, Package, Plus, User, Wallet } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
-import { PortalSidebarLayout } from "@/components/portal-sidebar-layout";
-import { orderLabels, plans, subscribed, won, type ChannelId, type Member, type SupplyOrder } from "@/lib/commerce";
+import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
+import { orderLabels, plans, subscribed, won, type ChannelId, type Member, type SupplyOrder, type WalletKind, type WalletTransaction } from "@/lib/commerce";
 import "@/app/commerce.css";
 
-type Tab = "profile" | "orders" | "plan" | "business" | "integrations";
+type Tab = "profile" | "wallet" | "orders" | "plan" | "integrations";
 type ChannelInfo = { channel: ChannelId; enabled: boolean; configured: boolean; apiKeyHint: string; vendorId: string; updatedAt: string };
 const CHANNELS_META: { id: ChannelId; label: string; desc: string }[] = [
   { id: "coupang", label: "쿠팡 (Wing API)", desc: "발주서 자동 수집 및 송장 등록 연동" },
@@ -28,16 +28,26 @@ export function MypageView() {
   const [savingChannel, setSavingChannel] = useState(false);
   const [toast, setToast] = useState("");
   const [notifyLocal, setNotifyLocal] = useState(false);
+  const [walletLogs, setWalletLogs] = useState<WalletTransaction[]>([]);
+  const [walletView, setWalletView] = useState<WalletKind>("deposit");
+  const [walletFrom, setWalletFrom] = useState("");
+  const [walletTo, setWalletTo] = useState("");
+  const [walletModal, setWalletModal] = useState<"charge" | "refund" | null>(null);
+  const [walletAmount, setWalletAmount] = useState("");
+  const [walletExtra, setWalletExtra] = useState("");
+  const [walletBusy, setWalletBusy] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("tab");
-    if (q === "orders" || q === "plan" || q === "business" || q === "profile" || q === "integrations") setTab(q);
+    if (q === "business") setTab("profile");
+    else if (q === "wallet" || q === "orders" || q === "plan" || q === "profile" || q === "integrations") setTab(q);
     void fetch("/api/commerce", { cache: "no-store" })
       .then(r => r.json())
       .then(d => {
         setMember(d.member || null);
         setOrders(Array.isArray(d.orders) ? d.orders : []);
         if (Array.isArray(d.channelIntegrations)) setIntegrations(d.channelIntegrations);
+        if (Array.isArray(d.walletTransactions)) setWalletLogs(d.walletTransactions);
       })
       .catch(() => setMember(null));
   }, []);
@@ -54,6 +64,22 @@ export function MypageView() {
   const activePlan = member?.plan ? plans.find(p => p.id === member.plan) : null;
   const isSubscribed = member ? subscribed(member) : false;
 
+  const biz = member?.supplierApplication;
+  const [pwSending, setPwSending] = useState(false);
+  async function sendPasswordReset() {
+    if (!window.confirm("가입한 이메일로 비밀번호 재설정 링크를 보낼까요?")) return;
+    setPwSending(true);
+    try {
+      const r = await fetch("/api/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "passwordReset" }) });
+      const d = await r.json();
+      setToast(r.ok ? d.message : d.error || "재설정 메일을 보내지 못했습니다.");
+    } catch {
+      setToast("재설정 메일을 보내지 못했습니다.");
+    } finally {
+      setPwSending(false);
+    }
+  }
+
   async function copyText(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -63,13 +89,58 @@ export function MypageView() {
     }
   }
 
-  const mypageNavItems = [
+  const mypageNavItems: SidebarNavItem[] = [
     { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
+    { id: "wallet", label: "예치금/적립금", icon: <Wallet size={16} />, active: tab === "wallet", onClick: () => setTab("wallet") },
     { id: "orders", label: "주문·발주 내역", icon: <Package size={16} />, active: tab === "orders", onClick: () => setTab("orders") },
     { id: "plan", label: "이용권·요금제", icon: <CreditCard size={16} />, active: tab === "plan", onClick: () => setTab("plan") },
-    { id: "business", label: "사업자·입점 정보", icon: <Store size={16} />, active: tab === "business", onClick: () => setTab("business") },
     { id: "integrations", label: "연동 관리", icon: <Link2 size={16} />, active: tab === "integrations", onClick: () => setTab("integrations") },
   ];
+
+  const depositBalance = member?.depositBalance || 0;
+  const pointBalance = member?.pointBalance || 0;
+  const filteredWalletLogs = walletLogs.filter(t => {
+    if (t.wallet !== walletView) return false;
+    const day = t.createdAt.slice(0, 10);
+    if (walletFrom && day < walletFrom) return false;
+    if (walletTo && day > walletTo) return false;
+    return true;
+  });
+
+  function downloadWalletCsv() {
+    const rows = [["일시", "구분", "주문번호", "내역", "금액", "잔액", "상태"]];
+    const kindMap: Record<WalletTransaction["kind"], string> = { charge: "충전", use: "사용", refund: "환불", reward: "적립", charge_request: "충전 신청", refund_request: "환불 신청" };
+    for (const t of filteredWalletLogs) {
+      rows.push([new Date(t.createdAt).toLocaleString("ko-KR"), kindMap[t.kind], t.orderNo || "-", t.memo, String(t.amount), String(t.balanceAfter), t.status === "pending" ? "대기" : t.status === "rejected" ? "반려" : "완료"]);
+    }
+    const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    a.download = `sanjirok-${walletView}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function submitWalletRequest() {
+    if (!walletModal || walletBusy) return;
+    setWalletBusy(true);
+    try {
+      const action = walletModal === "charge" ? "requestWalletCharge" : "requestWalletRefund";
+      const payload = walletModal === "charge"
+        ? { action, amount: Number(walletAmount), depositor: walletExtra }
+        : { action, amount: Number(walletAmount), bankAccount: walletExtra };
+      const r = await fetch("/api/commerce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "요청을 처리하지 못했습니다.");
+      if (Array.isArray(d.walletTransactions)) setWalletLogs(d.walletTransactions);
+      setToast(walletModal === "charge" ? "예치금 충전 신청이 접수되었습니다." : "예치금 환불 신청이 접수되었습니다.");
+      setWalletModal(null); setWalletAmount(""); setWalletExtra("");
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "요청을 처리하지 못했습니다.");
+    } finally {
+      setWalletBusy(false);
+    }
+  }
 
   return (
     <div className="fd-app">
@@ -97,47 +168,187 @@ export function MypageView() {
                 <span className="fd-eyebrow">MY PAGE · SANJIROK</span>
                 <h1 className="fd-page-title">{mypageNavItems.find(i => i.id === tab)?.label || "마이페이지"}</h1>
               </div>
-              <a className="fd-button outline" href={member.role === "admin" ? "/admin" : member.role === "supplier" ? "/supplier" : "/seller"}>
-                나의 {ROLE_LABEL[member.role]} 공간 <ArrowRight size={16} />
-              </a>
             </div>
 
             {tab === "profile" && (
               <div className="fd-mypage-stack">
-                <section className="fd-mypage-card">
+                <section className="fd-mypage-card fd-profile-card">
                   <h3>계정 정보</h3>
-                  <div className="fd-mypage-grid">
-                    <div><small>이름 · 업체명</small><strong>{displayName}</strong></div>
-                    <div><small>이메일 (아이디)</small><strong>{member.email}</strong></div>
-                    <div><small>회원 구분</small><strong>{ROLE_LABEL[member.role]} 계정</strong></div>
-                    <div><small>승인 상태</small><strong>{member.approved ? "승인 완료" : "승인 대기"}</strong></div>
+                  <div className="fd-profile-grid">
+                    <div className="fd-profile-field">
+                      <label>아이디</label>
+                      <div className="fd-profile-input">{member.email}</div>
+                    </div>
+                    <div className="fd-profile-field">
+                      <label>비밀번호</label>
+                      <button type="button" className="fd-profile-pw-btn" disabled={pwSending} onClick={() => void sendPasswordReset()}>{pwSending ? "발송 중..." : "비밀번호 변경"}</button>
+                    </div>
+                    <div className="fd-profile-field">
+                      <label>회원 구분</label>
+                      <div className="fd-profile-input">{ROLE_LABEL[member.role]} 계정</div>
+                    </div>
+                    {!member.approved && member.role !== "admin" && (
+                      <div className="fd-profile-field">
+                        <label>승인 상태</label>
+                        <div className="fd-profile-input"><span className="fd-badge-wait">승인 대기</span></div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                <section className="fd-mypage-card fd-profile-card">
+                  <h3>사업자 정보</h3>
+                  <div className="fd-profile-grid">
+                    <div className="fd-profile-field">
+                      <label>사업자등록번호</label>
+                      <div className="fd-profile-input">{biz?.businessNumber || "-"}</div>
+                    </div>
+                    <div className="fd-profile-field">
+                      <label>대표자명</label>
+                      <div className="fd-profile-input">{biz?.representative || "-"}</div>
+                    </div>
+                    <div className="fd-profile-field full">
+                      <label>업태/종목</label>
+                      <div className="fd-profile-input">{biz?.businessCategory || "-"}</div>
+                    </div>
+                    <div className="fd-profile-field full">
+                      <label>주소</label>
+                      <div className="fd-profile-input">{biz?.address || "-"}</div>
+                    </div>
+                  </div>
+                  {!biz && <p className="fd-caption" style={{ margin: "10px 0 0" }}>가입 또는 입점 신청 시 입력한 사업자 정보가 이곳에 표시됩니다.</p>}
+                </section>
+
+                <section className="fd-mypage-card fd-profile-card">
+                  <h3>연락처</h3>
+                  <div className="fd-profile-grid cols-3">
+                    <div className="fd-profile-field">
+                      <label>전화번호</label>
+                      <div className="fd-profile-input">{biz?.tel || "-"}</div>
+                    </div>
+                    <div className="fd-profile-field">
+                      <label>휴대폰</label>
+                      <div className="fd-profile-input">{biz?.phone || "-"}</div>
+                    </div>
+                    <div className="fd-profile-field">
+                      <label>팩스</label>
+                      <div className="fd-profile-input">{biz?.fax || "-"}</div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="fd-mypage-card fd-profile-card">
+                  <h3>이메일</h3>
+                  <div className="fd-profile-grid">
+                    <div className="fd-profile-field">
+                      <label>발주 이메일</label>
+                      <div className="fd-profile-input">{biz?.orderEmail || member.email}</div>
+                    </div>
+                    <div className="fd-profile-field">
+                      <label>정산 이메일</label>
+                      <div className="fd-profile-input">{biz?.settlementEmail || member.email}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                    <p className="fd-caption" style={{ margin: 0 }}>비밀번호를 찾을 때 이 이메일로 재설정 링크가 발송됩니다.</p>
+                    <span className="fd-badge-ok">인증 완료</span>
                   </div>
                 </section>
 
                 <section className="fd-mypage-card">
+                  <div style={{ marginBottom: 12 }}>
+                    <h3 style={{ marginBottom: 4 }}>알림 받기</h3>
+                    <p className="fd-caption" style={{ margin: 0 }}>산지록의 주문·출고·공지 소식을 알림으로 받습니다. 브라우저가 켜져 있을 때 알림이 옵니다.</p>
+                  </div>
                   <div className="fd-between">
                     <div>
-                      <h3>알림 받기</h3>
-                      <p className="fd-caption" style={{ margin: "4px 0 0" }}>산지록의 주문·출고·공지 소식을 브라우저에서 확인합니다.</p>
+                      <strong style={{ fontSize: 13.5, color: "#1f2c24" }}>이 기기에서 알림 받기</strong>
+                      <p className="fd-caption" style={{ margin: "2px 0 0" }}>{notifyLocal ? "알림 수신이 켜져 있습니다." : "아직 켜지 않았습니다. 켜면 알림이 활성화됩니다."}</p>
                     </div>
-                    <label className="fd-order-check">
+                    <label className="fd-toggle" aria-label="이 기기에서 알림 받기">
                       <input type="checkbox" checked={notifyLocal} onChange={e => { setNotifyLocal(e.target.checked); setToast(e.target.checked ? "사이트 알림 수신을 켰습니다." : "사이트 알림 수신을 껐습니다."); }} />
-                      <span>{notifyLocal ? "켜짐" : "꺼짐"}</span>
+                      <span className="fd-toggle-track" />
                     </label>
                   </div>
                 </section>
 
                 <section className="fd-mypage-card">
-                  <h3>내 추천 코드</h3>
-                  <p className="fd-caption">지인이 아래 링크로 가입하면 추천 코드가 함께 전달됩니다.</p>
-                  <div className="fd-mypage-copy-row">
+                  <h3 style={{ marginBottom: 4 }}>내 추천 코드</h3>
+                  <p className="fd-caption" style={{ margin: "0 0 10px" }}>지인이 이 코드로 신규 가입하면 추천 코드가 함께 전달됩니다.</p>
+                  <div className="fd-mypage-copy-row" style={{ marginTop: 0 }}>
                     <code className="fd-mypage-code">{referralCode}</code>
                     <button type="button" className="fd-button small outline" onClick={() => void copyText(referralCode, "추천 코드")}><Copy size={13} /> 복사</button>
                   </div>
-                  <div className="fd-mypage-copy-row">
+                  <p className="fd-caption" style={{ margin: "12px 0 6px" }}>아래 링크로 접속하면 추천 코드가 자동으로 입력됩니다.</p>
+                  <div className="fd-mypage-copy-row" style={{ marginTop: 0 }}>
                     <input readOnly value={referralUrl} aria-label="추천 가입 링크" />
                     <button type="button" className="fd-button small outline" onClick={() => void copyText(referralUrl, "추천 링크")}><Copy size={13} /> 링크 복사</button>
                   </div>
+                </section>
+              </div>
+            )}
+
+            {tab === "wallet" && (
+              <div className="fd-mypage-stack">
+                <section className="fd-mypage-card fd-profile-card">
+                  <h3>예치금 / 적립금</h3>
+                  <div className="fd-wallet-cards">
+                    <button type="button" className={`fd-wallet-box ${walletView === "deposit" ? "active" : ""}`} onClick={() => setWalletView("deposit")}>
+                      <span>예치금</span>
+                      <strong>{won(depositBalance)}</strong>
+                    </button>
+                    <button type="button" className={`fd-wallet-box ${walletView === "point" ? "active" : ""}`} onClick={() => setWalletView("point")}>
+                      <span>적립금</span>
+                      <strong>{won(pointBalance)}</strong>
+                    </button>
+                  </div>
+                </section>
+
+                <section className="fd-mypage-card">
+                  <div className="fd-wallet-head">
+                    <h3>{walletView === "deposit" ? "예치금 내역" : "적립금 내역"}</h3>
+                    {walletView === "deposit" && (
+                      <div className="fd-wallet-actions">
+                        <button type="button" className="fd-button small" onClick={() => { setWalletModal("charge"); setWalletAmount(""); setWalletExtra(""); }}><Plus size={14} /> 충전 신청</button>
+                        <button type="button" className="fd-button small outline" onClick={() => { setWalletModal("refund"); setWalletAmount(""); setWalletExtra(""); }}>환불 신청</button>
+                      </div>
+                    )}
+                  </div>
+                  <strong style={{ fontSize: 13, color: "#1f2c24", display: "block" }}>거래 내역</strong>
+                  <div className="fd-wallet-toolbar">
+                    <span>기간</span>
+                    <input type="date" value={walletFrom} onChange={e => setWalletFrom(e.target.value)} aria-label="조회 시작일" />
+                    <span>-</span>
+                    <input type="date" value={walletTo} onChange={e => setWalletTo(e.target.value)} aria-label="조회 종료일" />
+                    <button type="button" className="fd-button small outline" onClick={downloadWalletCsv}><Download size={13} /> 엑셀 받기</button>
+                  </div>
+                  {filteredWalletLogs.length ? (
+                    <div className="fd-wallet-list">
+                      {filteredWalletLogs.map(t => {
+                        const isPlus = t.amount > 0;
+                        const kindMap: Record<WalletTransaction["kind"], string> = { charge: "충전", use: "사용", refund: "환불", reward: "적립", charge_request: "충전 신청", refund_request: "환불 신청" };
+                        return (
+                          <div className="fd-wallet-row" key={t.id}>
+                            <span className="time">{new Date(t.createdAt).toLocaleString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+                            <span className={`kind ${isPlus ? "plus" : ""}`}>{kindMap[t.kind]}</span>
+                            <span className="order">{t.orderNo || "-"}</span>
+                            <span className="memo">
+                              <span>{t.memo || "-"}</span>
+                              {t.status === "pending" && <span className="fd-badge-wait">확인 대기</span>}
+                            </span>
+                            <div className="amount">
+                              <strong className={isPlus ? "plus" : ""}>{isPlus ? `+${won(t.amount)}` : won(t.amount)}</strong>
+                              <small>잔액 {won(t.balanceAfter)}</small>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="fd-empty" style={{ padding: "28px 16px" }}>
+                      <p style={{ margin: 0 }}>표시할 {walletView === "deposit" ? "예치금" : "적립금"} 거래 내역이 없습니다.</p>
+                    </div>
+                  )}
                 </section>
               </div>
             )}
@@ -258,29 +469,25 @@ export function MypageView() {
                 </div>
               </section>
             )}
-            {tab === "business" && (
-              <section className="fd-mypage-card">
-                <h3>사업자 · 입점 정보</h3>
-                {member.supplierApplication ? (
-                  <div className="fd-mypage-grid" style={{ marginTop: 12 }}>
-                    <div><small>대표자명</small><strong>{member.supplierApplication.representative || "-"}</strong></div>
-                    <div><small>연락처</small><strong>{member.supplierApplication.phone || "-"}</strong></div>
-                    <div><small>사업자등록번호</small><strong>{member.supplierApplication.businessNumber || "-"}</strong></div>
-                    <div><small>주요 취급 품목</small><strong>{member.supplierApplication.mainProducts || "-"}</strong></div>
-                    <div style={{ gridColumn: "1 / -1" }}><small>사업장 주소</small><strong>{member.supplierApplication.address || "-"}</strong></div>
-                  </div>
-                ) : (
-                  <div className="fd-empty" style={{ padding: "28px 16px" }}>
-                    <span><ShieldCheck size={24} /></span>
-                    <h2>등록된 사업자 정보가 없습니다.</h2>
-                    <p>농가·직매장 입점 신청 시 입력한 사업자 정보가 이곳에 표시됩니다.</p>
-                  </div>
-                )}
-              </section>
-            )}
           </div>
         )}
       </PortalSidebarLayout>
+      {walletModal && (
+        <div className="fd-dialog-backdrop" onClick={e => { if (!walletBusy && e.target === e.currentTarget) setWalletModal(null); }}>
+          <section className="fd-dialog" role="dialog" aria-modal="true" style={{ maxWidth: 420 }}>
+            <div className="fd-dialog-head">
+              <h2>{walletModal === "charge" ? "예치금 충전 신청" : "예치금 환불 신청"}</h2>
+              <button type="button" className="fd-icon" onClick={() => !walletBusy && setWalletModal(null)}>×</button>
+            </div>
+            <form className="fd-form" onSubmit={e => { e.preventDefault(); void submitWalletRequest(); }}>
+              <label>신청 금액 (원)<input type="number" min={1000} step={1000} required placeholder="예: 100000" value={walletAmount} onChange={e => setWalletAmount(e.target.value)} /></label>
+              <label>{walletModal === "charge" ? "입금자명" : "환불 계좌 (은행 / 계좌번호 / 예금주)"}<input required maxLength={120} placeholder={walletModal === "charge" ? "예: 김재영" : "예: 국민 123-456-7890 홍길동"} value={walletExtra} onChange={e => setWalletExtra(e.target.value)} /></label>
+              <p className="fd-caption" style={{ margin: 0 }}>{walletModal === "charge" ? "충전 신청 후 운영자 입금 확인이 완료되면 예치금 잔액에 반영됩니다." : `현재 보유 예치금: ${won(depositBalance)}`}</p>
+              <button type="submit" className="fd-button" disabled={walletBusy}>{walletBusy ? "접수 중..." : walletModal === "charge" ? "충전 신청하기" : "환불 신청하기"}</button>
+            </form>
+          </section>
+        </div>
+      )}
       {toast && <div className="fd-toast" role="status"><Check size={17} />{toast}</div>}
     </div>
   );

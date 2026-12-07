@@ -28,7 +28,8 @@ function snapshot(state:CommerceState,member:Member|null){
   const products=state.products.filter(p=>p.status==="approved" || member?.role==="admin" || p.supplierId===member?.id).map(p=>permitted?p:publicProduct(p));
   const productMappings=permitted&&member?(state.productMappings||[]).filter(m=>member.role==="admin"||m.memberId===member.id):[];
   const channelIntegrations=permitted&&member?(state.channelIntegrations?.[member.id]||[]).map(c=>({channel:c.channel,enabled:c.enabled,configured:Boolean(c.apiKey),apiKeyHint:c.apiKey?`••••${c.apiKey.slice(-4)}`:"",vendorId:c.vendorId||"",updatedAt:c.updatedAt})):[];
-  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,paymentReady:false,notificationReady:{email:false,kakao:false,sms:false}};
+  const walletTransactions=member?(state.walletTransactions||[]).filter(t=>t.memberId===member.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[];
+  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:false,notificationReady:{email:false,kakao:false,sms:false}};
 }
 export async function GET(){try{const member=await currentMember();return NextResponse.json(snapshot(await commerceAccess(),member),{headers:{"Cache-Control":"no-store"}});}catch(error){return failure(error);}}
 function failure(error:unknown){return NextResponse.json({error:error instanceof CommerceError?error.message:"서비스 요청을 처리하지 못했습니다. 다시 확인해주세요."},{status:error instanceof CommerceError?error.status:503});}
@@ -123,6 +124,20 @@ export async function POST(request:Request){
         if(actor.role!=="admin")throw new CommerceError("운영자만 정산할 수 있습니다.",403);
         const ids=Array.isArray(input.ids)?input.ids:[];if(!ids.length)throw new CommerceError("정산할 주문을 선택해주세요.");
         for(const id of ids){const order=s.orders.find(o=>o.id===id);if(!order||order.status!=="delivered"||order.settledAt||s.claims.some(c=>c.orderId===id&&c.status!=="resolved"))throw new CommerceError("배송 완료·미정산·분쟁 없는 주문만 정산할 수 있습니다.");order.settledAt=new Date().toISOString();notice(s,order.supplierId,"정산 지급 완료 기록",`${order.productName}의 지급 완료가 기록됐습니다.`);}
+      }else if(input.action==="requestWalletCharge"){
+        const amount=number(input.amount,1000,50000000);
+        const depositor=text(input.depositor,60);if(!depositor)throw new CommerceError("입금자명을 입력해주세요.");
+        const list=s.walletTransactions||[];
+        list.unshift({id:randomUUID(),memberId:actor.id,wallet:"deposit",kind:"charge_request",amount,balanceAfter:actor.depositBalance||0,memo:`예치금 충전 신청 (입금자: ${depositor})`,status:"pending",createdAt:new Date().toISOString()});
+        s.walletTransactions=list.slice(0,2000);
+      }else if(input.action==="requestWalletRefund"){
+        const balance=actor.depositBalance||0;
+        const amount=number(input.amount,1000,50000000);
+        if(amount>balance)throw new CommerceError("보유 예치금보다 큰 금액은 환불 신청할 수 없습니다.");
+        const account=text(input.bankAccount,120);if(!account)throw new CommerceError("환불받으실 은행·계좌·예금주를 입력해주세요.");
+        const list=s.walletTransactions||[];
+        list.unshift({id:randomUUID(),memberId:actor.id,wallet:"deposit",kind:"refund_request",amount:-amount,balanceAfter:balance,memo:`예치금 환불 신청 (${account})`,status:"pending",createdAt:new Date().toISOString()});
+        s.walletTransactions=list.slice(0,2000);
       }else if(input.action==="readNotices"){s.notices.filter(n=>n.memberId===actor.id).forEach(n=>{n.read=true;});
       }else if(input.action==="saveProductMappings"){
         const items=Array.isArray(input.items)?input.items.slice(0,200):[];

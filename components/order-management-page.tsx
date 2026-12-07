@@ -56,6 +56,8 @@ export function OrderManagementPage() {
   const [channelQuery, setChannelQuery] = useState("");
   const [channelStatus, setChannelStatus] = useState("all");
   const [channelOrderStatus, setChannelOrderStatus] = useState("all");
+  const [claimKind, setClaimKind] = useState<"all" | "return" | "exchange">("all");
+  const [claimProgress, setClaimProgress] = useState<"all" | "in_progress" | "done">("in_progress");
   const [channelPreset, setChannelPreset] = useState<DatePreset>("31d");
   const [channelStart, setChannelStart] = useState(() => presetDates("31d").start);
   const [channelEnd, setChannelEnd] = useState(() => presetDates("31d").end);
@@ -400,12 +402,14 @@ export function OrderManagementPage() {
 
             <div className="fd-between" style={{ marginBottom: 14, flexWrap: "wrap", gap: 12 }}>
               <h1 className="fd-page-title">채널 주문</h1>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button type="button" className="fd-button small" disabled>발주등록</button>
-                <button type="button" className="fd-button outline small" disabled>송장 전송</button>
-                <button type="button" className="fd-button outline small" disabled>목록에서 제외</button>
-                <button type="button" className="fd-button outline small" onClick={() => setToast("연동된 채널 주문이 없습니다.")}><Download size={14} /> 엑셀 다운로드</button>
-              </div>
+              {channelType === "order" && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button type="button" className="fd-button small" disabled>발주등록</button>
+                  <button type="button" className="fd-button outline small" disabled>송장 전송</button>
+                  <button type="button" className="fd-button outline small" disabled>목록에서 제외</button>
+                  <button type="button" className="fd-button outline small" onClick={() => setToast("연동된 채널 주문이 없습니다.")}><Download size={14} /> 엑셀 다운로드</button>
+                </div>
+              )}
             </div>
 
             <div className="fd-filter-tabs" style={{ marginBottom: 14 }}>
@@ -413,91 +417,154 @@ export function OrderManagementPage() {
               <button className={channelType === "claim" ? "active" : ""} onClick={() => setChannelType("claim")}>반품·교환</button>
             </div>
 
-            <p className="fd-caption" style={{ marginBottom: 14 }}>
-              {channel === "전체" ? "연동된 판매 채널" : channel}에서 수집된 주문 목록입니다. 연동 등록은 <a href="/mypage?tab=integrations">마이페이지 &gt; 연동 관리</a>에서 할 수 있습니다. 발주는 매핑이 완료된 주문만 가능합니다.
-            </p>
-
-            <div className="fd-filter-tabs" style={{ marginBottom: 16 }}>
+            <div className="fd-filter-tabs" style={{ marginBottom: 14 }}>
               {CHANNELS.map(c => (
                 <button key={c} className={channel === c ? "active" : ""} onClick={() => setChannel(c)}>{c}</button>
               ))}
             </div>
 
-            <section className="fd-order-filter-card">
-              <div className="fd-order-filter-grid">
-                <label className="fd-order-field">
-                  <span>검색</span>
-                  <input value={channelQuery} onChange={e => setChannelQuery(e.target.value)} placeholder="주문번호·발주번호·상품·구매자·수취인" />
-                </label>
-                <label className="fd-order-field">
-                  <span>처리상태</span>
-                  <select value={channelStatus} onChange={e => setChannelStatus(e.target.value)}>
-                    <option value="all">전체</option>
-                    <option value="unmatched">미매칭</option>
-                    <option value="ready">발주 가능</option>
-                    <option value="ordered">발주 완료</option>
-                  </select>
-                </label>
-                <label className="fd-order-field">
-                  <span>산지록 주문상태</span>
-                  <select value={channelOrderStatus} onChange={e => setChannelOrderStatus(e.target.value)}>
-                    <option value="all">전체</option>
-                    {(Object.keys(orderLabels) as OrderStatus[]).map(s => (
-                      <option key={s} value={s}>{orderLabels[s]}</option>
-                    ))}
-                  </select>
-                </label>
-                <div className="fd-order-field">
-                  <span>수집일</span>
-                  <div className="fd-date-pills">
-                    {([["today", "오늘"], ["yesterday", "어제"], ["7d", "최근 7일"], ["31d", "최근 31일"], ["this_month", "이번 달"], ["last_month", "지난달"]] as const).map(([k, label]) => (
-                      <button key={k} type="button" className={channelPreset === k ? "active" : ""} onClick={() => applyChannelPreset(k)}>{label}</button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="fd-between" style={{ marginTop: 12, gap: 10, flexWrap: "wrap" }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                  <label className="fd-order-field" style={{ width: 170 }}>
-                    <span>수집일 (시작)</span>
-                    <input type="date" value={channelStart} onChange={e => { setChannelPreset("custom"); setChannelStart(e.target.value); }} />
-                  </label>
-                  <label className="fd-order-field" style={{ width: 170 }}>
-                    <span>수집일 (끝)</span>
-                    <input type="date" value={channelEnd} onChange={e => { setChannelPreset("custom"); setChannelEnd(e.target.value); }} />
-                  </label>
-                </div>
-                <button type="button" className="fd-button small outline" onClick={() => setToast("채널 연동 후 주문을 조회할 수 있습니다.")}>조회</button>
-              </div>
-            </section>
+            {channelType === "order" ? (
+              <>
+                <p className="fd-caption" style={{ marginBottom: 14 }}>
+                  {channel === "전체" ? "연동된 판매 채널" : channel}에서 수집된 주문 목록입니다. 연동 등록은 <a href="/mypage?tab=integrations">마이페이지 &gt; 연동 관리</a>에서 할 수 있습니다. 발주는 매핑이 완료된 주문만 가능합니다.
+                </p>
 
-            <div className="fd-panel" style={{ marginTop: 18, padding: "56px 20px", textAlign: "center" }}>
-              {(() => {
-                const channelMap: Record<string, string> = { 쿠팡: "coupang", 스마트스토어: "smartstore", "11번가": "11st", 토스쇼핑: "toss" };
-                const activeCount = channel === "전체" ? channelIntegrations.filter(c => c.configured && c.enabled).length : channelIntegrations.filter(c => c.channel === channelMap[channel] && c.configured && c.enabled).length;
-                if (activeCount > 0) {
-                  return (
-                    <>
-                      <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>
-                        {channel === "전체" ? `연동된 판매 채널 ${activeCount}곳` : `${channel} API 연동이 등록되어 있습니다.`}
-                      </p>
-                      <p className="fd-caption" style={{ margin: "0 0 12px" }}>수집된 신규 주문이 아직 없습니다. 연동 설정은 마이페이지 &gt; 연동 관리에서 수정할 수 있습니다.</p>
-                      <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>마이페이지 &gt; 연동 관리 확인하기</a>
-                    </>
-                  );
-                }
-                return (
-                  <>
-                    <p style={{ margin: "0 0 8px", color: "#4a574f", fontSize: 15, fontWeight: 650 }}>
-                      {channel === "전체" ? "판매 채널" : channel} 연동이 아직 등록되지 않았습니다.
-                    </p>
-                    <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>
-                      마이페이지 &gt; 연동 관리에서 API 키 등록하기
-                    </a>
-                  </>
-                );
-              })()}
-            </div>
+                <section className="fd-order-filter-card">
+                  <div className="fd-order-filter-grid">
+                    <label className="fd-order-field">
+                      <span>검색</span>
+                      <input value={channelQuery} onChange={e => setChannelQuery(e.target.value)} placeholder="주문번호·발주번호·상품·구매자·수취인" />
+                    </label>
+                    <label className="fd-order-field">
+                      <span>처리상태</span>
+                      <select value={channelStatus} onChange={e => setChannelStatus(e.target.value)}>
+                        <option value="all">전체</option>
+                        <option value="unmatched">미매칭</option>
+                        <option value="ready">발주 가능</option>
+                        <option value="ordered">발주 완료</option>
+                      </select>
+                    </label>
+                    <label className="fd-order-field">
+                      <span>산지록 주문상태</span>
+                      <select value={channelOrderStatus} onChange={e => setChannelOrderStatus(e.target.value)}>
+                        <option value="all">전체</option>
+                        {(Object.keys(orderLabels) as OrderStatus[]).map(s => (
+                          <option key={s} value={s}>{orderLabels[s]}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="fd-order-field">
+                      <span>수집일</span>
+                      <div className="fd-date-pills">
+                        {([["today", "오늘"], ["yesterday", "어제"], ["7d", "최근 7일"], ["31d", "최근 31일"], ["this_month", "이번 달"], ["last_month", "지난달"]] as const).map(([k, label]) => (
+                          <button key={k} type="button" className={channelPreset === k ? "active" : ""} onClick={() => applyChannelPreset(k)}>{label}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="fd-between" style={{ marginTop: 12, gap: 10, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                      <label className="fd-order-field" style={{ width: 170 }}>
+                        <span>수집일 (시작)</span>
+                        <input type="date" value={channelStart} onChange={e => { setChannelPreset("custom"); setChannelStart(e.target.value); }} />
+                      </label>
+                      <label className="fd-order-field" style={{ width: 170 }}>
+                        <span>수집일 (끝)</span>
+                        <input type="date" value={channelEnd} onChange={e => { setChannelPreset("custom"); setChannelEnd(e.target.value); }} />
+                      </label>
+                    </div>
+                    <button type="button" className="fd-button small outline" onClick={() => setToast("채널 연동 후 주문을 조회할 수 있습니다.")}>조회</button>
+                  </div>
+                </section>
+
+                <div className="fd-panel" style={{ marginTop: 18, padding: "56px 20px", textAlign: "center" }}>
+                  {(() => {
+                    const channelMap: Record<string, string> = { 쿠팡: "coupang", 스마트스토어: "smartstore", "11번가": "11st", 토스쇼핑: "toss" };
+                    const activeCount = channel === "전체" ? channelIntegrations.filter(c => c.configured && c.enabled).length : channelIntegrations.filter(c => c.channel === channelMap[channel] && c.configured && c.enabled).length;
+                    if (activeCount > 0) {
+                      return (
+                        <>
+                          <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>
+                            {channel === "전체" ? `연동된 판매 채널 ${activeCount}곳` : `${channel} API 연동이 등록되어 있습니다.`}
+                          </p>
+                          <p className="fd-caption" style={{ margin: "0 0 12px" }}>수집된 신규 주문이 아직 없습니다. 연동 설정은 마이페이지 &gt; 연동 관리에서 수정할 수 있습니다.</p>
+                          <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>마이페이지 &gt; 연동 관리 확인하기</a>
+                        </>
+                      );
+                    }
+                    return (
+                      <>
+                        <p style={{ margin: "0 0 8px", color: "#4a574f", fontSize: 15, fontWeight: 650 }}>
+                          {channel === "전체" ? "판매 채널" : channel} 연동이 아직 등록되지 않았습니다.
+                        </p>
+                        <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>
+                          마이페이지 &gt; 연동 관리에서 API 키 등록하기
+                        </a>
+                      </>
+                    );
+                  })()}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="fd-caption" style={{ marginBottom: 14, lineHeight: 1.65 }}>
+                  <div>판매채널에 들어온 반품·교환을 모아 보여 드립니다. 승인과 거부는 판매채널 화면에서 해 주세요. 산지록에서 처리할 일이 있으면 문제 접수에서 요청할 수 있습니다.</div>
+                  <div>지금 반품·교환을 읽어 오는 판매채널 연동이 없습니다. 연동이 끊겼다면 <a href="/mypage?tab=integrations">마이페이지 &gt; 연동 관리</a>에서 확인해 주세요.</div>
+                </div>
+
+                <section className="fd-order-filter-card">
+                  <div className="fd-order-filter-grid">
+                    <label className="fd-order-field">
+                      <span>검색</span>
+                      <input value={channelQuery} onChange={e => setChannelQuery(e.target.value)} placeholder="채널 주문번호·산지록 주문번호·상품" />
+                    </label>
+                    <label className="fd-order-field">
+                      <span>구분</span>
+                      <select value={claimKind} onChange={e => setClaimKind(e.target.value as "all" | "return" | "exchange")}>
+                        <option value="all">전체</option>
+                        <option value="return">반품</option>
+                        <option value="exchange">교환</option>
+                      </select>
+                    </label>
+                    <label className="fd-order-field">
+                      <span>진행</span>
+                      <select value={claimProgress} onChange={e => setClaimProgress(e.target.value as "all" | "in_progress" | "done")}>
+                        <option value="in_progress">진행 중</option>
+                        <option value="done">완료</option>
+                        <option value="all">전체</option>
+                      </select>
+                    </label>
+                    <div className="fd-order-field">
+                      <span>요청일</span>
+                      <div className="fd-date-pills">
+                        {([["today", "오늘"], ["7d", "최근 7일"], ["31d", "최근 31일"]] as const).map(([k, label]) => (
+                          <button key={k} type="button" className={channelPreset === k ? "active" : ""} onClick={() => applyChannelPreset(k)}>{label}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="fd-between" style={{ marginTop: 12, gap: 10, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                      <label className="fd-order-field" style={{ width: 170 }}>
+                        <span>요청일 (시작)</span>
+                        <input type="date" value={channelStart} onChange={e => { setChannelPreset("custom"); setChannelStart(e.target.value); }} />
+                      </label>
+                      <label className="fd-order-field" style={{ width: 170 }}>
+                        <span>요청일 (끝)</span>
+                        <input type="date" value={channelEnd} onChange={e => { setChannelPreset("custom"); setChannelEnd(e.target.value); }} />
+                      </label>
+                    </div>
+                    <button type="button" className="fd-button small outline" onClick={() => setToast("진행 중인 반품·교환을 조회했습니다.")}>조회</button>
+                  </div>
+                </section>
+
+                <div className="fd-panel" style={{ marginTop: 18, padding: "56px 20px", textAlign: "center" }}>
+                  <p style={{ margin: 0, color: "#4a574f", fontSize: 14 }}>
+                    진행 중인 반품·교환이 없습니다.
+                  </p>
+                </div>
+              </>
+            )}
           </div>
         )}
       </OrderSidebarShell>

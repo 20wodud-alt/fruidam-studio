@@ -69,15 +69,15 @@ export function ServiceHeader({ active, member, unread = false, onNotices, onNav
           </div>
         </div>
         <a href="/studio" className={active === "/studio" ? "active" : ""} onClick={onNavigate}>상세페이지 스튜디오</a>
-        <a href="/mypage" className={active === "/mypage" ? "active" : ""} onClick={onNavigate}>마이페이지</a>
         <a href="/pricing" className={active === "/pricing" ? "active" : ""} onClick={onNavigate}>요금제</a>
+        {member?.role === "admin" && <a href="/admin" className={active === "/admin" ? "active" : ""} onClick={onNavigate}>운영 관리</a>}
       </nav>
       <div className="fd-header-actions">
         <a href="/cart" className="fd-icon fd-cart-link" aria-label="장바구니" onClick={onNavigate}>
           <ShoppingBag size={19} />
           {cartCount > 0 && <span className="fd-cart-badge">{cartCount}</span>}
         </a>
-        {member ? <>{onNotices && <button aria-label="알림 열기" className="fd-icon" onClick={onNotices}><Bell size={20}/>{unread && <i/>}</button>}<a className="fd-button small" href={destination} onClick={onNavigate}>나의 {role} 공간 <ArrowRight size={15}/></a></> : <>{active === "/" && <a className="fd-button small" href="/login?mode=signup" onClick={onNavigate}>무료로 시작하기 <ArrowRight size={15}/></a>}</>}
+        {member ? <>{onNotices && <button aria-label="알림 열기" className="fd-icon" onClick={onNotices}><Bell size={20}/>{unread && <i/>}</button>}<a className="fd-button small" href="/mypage" onClick={onNavigate}>마이페이지 <ArrowRight size={15}/></a></> : <>{active === "/" && <a className="fd-button small" href="/login?mode=signup" onClick={onNavigate}>무료로 시작하기 <ArrowRight size={15}/></a>}</>}
         <button className="fd-mobile-menu fd-icon" aria-label="메뉴 열기" aria-expanded={mobile} aria-controls="fruidam-service-menu" onClick={() => setMobile(!mobile)}><Menu size={22}/></button>
       </div>
     </header>

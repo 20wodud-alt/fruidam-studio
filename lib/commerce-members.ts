@@ -21,7 +21,7 @@ export function registerCommerceMember(state:CommerceState,user:AuthMember){
     for(const notice of state.notices)if(notice.memberId===previousId)notice.memberId=user.id;
     return pending;
   }
-  const member={id:user.id,email:user.email,name:(typeof user.user_metadata?.name==="string"?user.user_metadata.name:user.email.split("@")[0]).slice(0,60),role:user.user_metadata?.role==="supplier"?"supplier" as const:"seller" as const,createdAt:user.created_at,approved:false,commission:0,credits:0,unlocked:[],projects:[],...(user.user_metadata?.role==="supplier"&&user.user_metadata?.supplierApplication?{supplierApplication:validateSupplierApplication(user.user_metadata.supplierApplication)}:{})};
+  const member={id:user.id,email:user.email,name:(typeof user.user_metadata?.name==="string"?user.user_metadata.name:user.email.split("@")[0]).slice(0,60),role:user.user_metadata?.role==="supplier"?"supplier" as const:"seller" as const,createdAt:user.created_at,approved:false,commission:0,credits:0,unlocked:[],projects:[],...(user.user_metadata?.supplierApplication?{supplierApplication:validateSupplierApplication(user.user_metadata.supplierApplication)}:{})};
   state.members.push(member);return member;
 }
 
