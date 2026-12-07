@@ -1,7 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useState, type FormEvent } from "react";
-import { ChevronDown, ChevronUp, ClipboardList, Download, Search } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { ChevronDown, ChevronUp, ClipboardList, Download, Search, ShoppingBag } from "lucide-react";
+import { addToCart } from "@/lib/cart-store";
 import { optionName, supplyImages, won, type Member, type SupplyProduct } from "@/lib/commerce";
 
 declare global {
@@ -57,6 +58,7 @@ export function OrderFormModal({
   busy,
   onClose,
   onDownloadTemplate,
+  onAddToCart,
   onSubmit,
 }: {
   product: SupplyProduct;
@@ -64,8 +66,10 @@ export function OrderFormModal({
   busy: boolean;
   onClose: () => void;
   onDownloadTemplate: (product: SupplyProduct) => Promise<void>;
+  onAddToCart?: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const images = supplyImages(product);
   const [optionId, setOptionId] = useState(product.options[0]?.id || "");
   const [quantity, setQuantity] = useState(1);
@@ -142,12 +146,10 @@ export function OrderFormModal({
     }
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (member.role !== "seller" && member.role !== "admin") return;
+  function buildPayload() {
     const fullAddress = [postcode ? `[${postcode}]` : "", baseAddress.trim(), detailAddress.trim()].filter(Boolean).join(" ");
     const combinedNote = [note.trim(), ordererName.trim() ? `주문자:${ordererName.trim()}${ordererPhone.trim() ? `(${ordererPhone.trim()})` : ""}` : ""].filter(Boolean).join(" · ");
-    void onSubmit({
+    return {
       productId: product.id,
       optionId: option?.id || "",
       quantity,
@@ -157,11 +159,39 @@ export function OrderFormModal({
       phone: recipientPhone.trim(),
       address: fullAddress,
       note: combinedNote.slice(0, 300),
+    };
+  }
+
+  function handleAddToCart() {
+    if (member.role !== "seller" && member.role !== "admin") return;
+    if (formRef.current && !formRef.current.reportValidity()) return;
+    const payload = buildPayload();
+    addToCart({
+      productId: payload.productId,
+      productName: product.name,
+      productImage: images[0] || "/photos/fruit-apple.webp",
+      optionId: payload.optionId,
+      optionLabel: option ? optionName(option) : "",
+      quantity: payload.quantity,
+      unitPrice: payload.unitPrice,
+      shippingRegion: payload.shippingRegion,
+      shippingSurcharge: surcharge,
+      recipient: payload.recipient,
+      phone: payload.phone,
+      address: payload.address,
+      note: payload.note,
     });
+    onAddToCart?.();
+  }
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (member.role !== "seller" && member.role !== "admin") return;
+    void onSubmit(buildPayload());
   }
 
   return (
-    <form className="fd-order-modal" onSubmit={handleSubmit}>
+    <form ref={formRef} className="fd-order-modal" onSubmit={handleSubmit}>
       <div className="fd-order-product-card">
         <img src={images[0] || "/photos/fruit-apple.webp"} alt={product.name} />
         <div>
@@ -349,6 +379,9 @@ export function OrderFormModal({
 
       <div className="fd-order-actions-row">
         <button type="button" className="fd-button outline" onClick={onClose}>취소</button>
+        <button type="button" className="fd-button outline" disabled={busy || !stock || (member.role !== "seller" && member.role !== "admin")} onClick={handleAddToCart}>
+          <ShoppingBag size={16} /> 장바구니 담기
+        </button>
         <button type="submit" className="fd-button" disabled={busy || !stock || (member.role !== "seller" && member.role !== "admin")}>
           <ClipboardList size={16} /> 주문하기
         </button>

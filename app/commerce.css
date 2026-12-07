@@ -96,3 +96,169 @@
 .fd-product-info-head .fd-eyebrow{margin-bottom:0}
 .fd-gallery-actions{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px}
 .fd-gallery-actions .fd-button{width:100%;justify-content:center}
+
+/* 상단 드롭다운 메뉴 및 장바구니 배지 */
+.fd-nav-group{position:relative;display:inline-flex;align-items:center}
+.fd-nav-group>button{display:inline-flex;align-items:center;gap:4px;background:none;border:0;font:inherit;color:inherit;padding:6px 2px;cursor:pointer;font-weight:550}
+.fd-nav-group>button.active,.fd-nav-group>button:hover{color:var(--fd-green)}
+.fd-nav-dropdown{display:none;position:absolute;top:100%;left:0;min-width:190px;padding:8px;border-radius:12px;background:#fff;border:1px solid var(--fd-line);box-shadow:0 12px 28px rgba(24,41,31,.12);z-index:60;flex-direction:column;gap:2px}
+.fd-nav-dropdown.open{display:flex}
+.fd-nav-dropdown a{display:block;padding:9px 12px;border-radius:8px;font-size:13px;color:#203f30;text-decoration:none;white-space:nowrap}
+.fd-nav-dropdown a:hover{background:#f2f6f0;color:var(--fd-green)}
+.fd-cart-link{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.fd-cart-badge{position:absolute;top:-4px;right:-6px;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--fd-green);color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+
+/* 장바구니 페이지 */
+.fd-cart-layout{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start}
+.fd-cart-list{display:flex;flex-direction:column;gap:12px}
+.fd-cart-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px;background:#f7f5f0;border:1px solid #e3ded5}
+.fd-cart-item{display:grid;grid-template-columns:22px 64px 1fr auto auto 32px;gap:14px;align-items:center;padding:16px;border-radius:12px;background:#fff;border:1px solid var(--fd-line)}
+.fd-cart-item img{width:64px;height:64px;border-radius:8px;object-fit:cover;border:1px solid var(--fd-line)}
+.fd-cart-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fd-cart-info strong{font-size:15px;color:#18291f}
+.fd-cart-info small{font-size:12px;color:var(--fd-muted)}
+.fd-cart-info p{margin:2px 0 0;font-size:12px;color:#3d4e43;line-height:1.5}
+.fd-cart-qty{display:inline-flex;align-items:center;gap:8px;border:1px solid #d5ddd3;border-radius:8px;padding:4px 8px;background:#fff}
+.fd-cart-qty button{background:none;border:0;padding:4px;cursor:pointer;color:#203f30;display:inline-flex}
+.fd-cart-qty span{min-width:20px;text-align:center;font-size:13px;font-weight:700}
+.fd-cart-price{text-align:right}
+.fd-cart-price strong{display:block;font-size:15px;color:#18291f}
+.fd-cart-price small{font-size:11px;color:var(--fd-muted)}
+.fd-cart-summary{position:sticky;top:24px;padding:22px;border-radius:14px;background:#f7f5f0;border:1px solid #e3ded5;display:flex;flex-direction:column;gap:12px}
+.fd-cart-summary h3{margin:0 0 4px;font-size:16px;color:#18291f}
+
+/* 판매 인사이트 (캘린더 · 시장 동향 · 키워드 검색) */
+.fd-insights-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+.fd-insights-body{display:flex;flex-direction:column;gap:20px}
+.fd-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.fd-season-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fd-season-col{padding:18px;border-radius:14px;background:#fff;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:10px}
+.fd-season-col.is-upcoming{border-color:#c6dccb;background:#f7fbf8}
+.fd-season-col.is-active{border-color:#e5d6bd;background:#fdfaf5}
+.fd-season-head{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:#18291f}
+.fd-season-head span{font-size:13px;font-weight:800;color:var(--fd-green)}
+.fd-season-col>small{font-size:12px;color:var(--fd-muted);margin-bottom:4px}
+.fd-season-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--fd-line)}
+.fd-season-item strong{display:block;font-size:14px;color:#18291f}
+.fd-season-item small{display:block;font-size:11px;color:var(--fd-muted);margin-top:2px}
+.fd-month-section h2{font-size:20px;color:#18291f;margin:0}
+.fd-month-grid-wrap{display:grid;grid-template-columns:1fr 240px;gap:16px;margin-top:14px;align-items:start}
+.fd-month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fd-month-card{padding:14px;border-radius:12px;background:#fff;border:1px solid var(--fd-line);min-height:150px;display:flex;flex-direction:column;gap:8px}
+.fd-month-card.is-now{border-color:var(--fd-green);background:#f4f8f4;box-shadow:0 4px 14px rgba(49,91,66,.08)}
+.fd-month-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--fd-line)}
+.fd-month-top strong{font-size:15px;color:#18291f}
+.fd-month-top span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--fd-green);color:#fff}
+.fd-month-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.fd-month-card li a{font-size:12px;color:#2e4035;text-decoration:none;font-weight:550}
+.fd-month-card li a:hover{color:var(--fd-green);text-decoration:underline}
+.fd-year-round-card{padding:18px;border-radius:12px;background:#fff;border:1.5px solid #b9cbb2;display:flex;flex-direction:column;gap:10px}
+.fd-year-round-card h3{margin:0;font-size:15px;color:#18291f}
+.fd-year-round-card small{font-size:12px;color:var(--fd-muted);line-height:1.5}
+.fd-year-round-card ul{margin:4px 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#2e4035}
+.fd-market-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fd-market-card{padding:18px;border-radius:14px;background:#f7fbf8;border:1px solid #d7e3d9;display:flex;flex-direction:column;gap:10px}
+.fd-market-card h3{margin:0;font-size:18px;color:#18291f}
+.fd-market-card h3 span{font-size:13px;font-weight:500;color:var(--fd-muted)}
+.fd-market-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fd-market-metrics>div{display:flex;flex-direction:column;gap:3px}
+.fd-market-metrics small{font-size:11px;color:var(--fd-muted)}
+.fd-market-metrics strong{display:inline-flex;align-items:center;gap:3px;font-size:14px}
+.is-up{color:#c94b3b}
+.is-down{color:#3b75b0}
+.fd-market-list{display:flex;flex-direction:column;gap:10px}
+.fd-market-row{display:grid;grid-template-columns:1.5fr 1fr 1fr 110px;gap:16px;align-items:center;padding:16px 20px;border-radius:12px;background:#fff;border:1px solid var(--fd-line)}
+.fd-market-row strong{display:block;font-size:15px;color:#18291f;margin:2px 0}
+.fd-market-row small{font-size:12px;color:var(--fd-muted)}
+.fd-market-row-stat{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700}
+
+/* 마이페이지 */
+.fd-mypage-stack{display:flex;flex-direction:column;gap:16px}
+.fd-mypage-card{padding:22px;border-radius:14px;background:#fff;border:1px solid var(--fd-line)}
+.fd-mypage-card h3{margin:0 0 12px;font-size:16px;color:#18291f}
+.fd-mypage-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.fd-mypage-grid>div{padding:12px 14px;border-radius:10px;background:#f8f9f3;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:4px}
+.fd-mypage-grid small{font-size:11px;color:var(--fd-muted)}
+.fd-mypage-grid strong{font-size:14px;color:#18291f}
+.fd-mypage-copy-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.fd-mypage-code{padding:8px 14px;border-radius:8px;background:#f4f7f4;border:1px solid var(--fd-line);font-size:15px;font-weight:800;letter-spacing:1px;color:var(--fd-deep)}
+.fd-mypage-copy-row input{flex:1;height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--fd-line);background:#f8f9f3;font-size:13px;color:#2e4035}
+
+@media(max-width:960px){
+  .fd-cart-layout,.fd-month-grid-wrap{grid-template-columns:1fr}
+  .fd-season-summary,.fd-market-cards{grid-template-columns:1fr}
+  .fd-month-grid{grid-template-columns:repeat(2,1fr)}
+  .fd-market-row{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+  .fd-nav-dropdown{position:static;box-shadow:none;border:0;padding:4px 0 4px 12px;background:transparent}
+  .fd-cart-item{grid-template-columns:20px 52px 1fr;gap:10px}
+  .fd-mypage-grid,.fd-month-grid,.fd-market-row{grid-template-columns:1fr}
+}
+
+/* 주문입력 (/orders/input) */
+.fd-order-guide-banner{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-radius:10px;background:#f7f2e8;border:1px solid #eadfcd;font-size:13px;font-weight:650;color:#4f4331;margin-bottom:20px}
+.fd-order-input-card{padding:24px;border-radius:14px;background:#fff;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:18px}
+.fd-upload-mode-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--fd-line)}
+.fd-upload-mode-row strong{font-size:14px;color:#18291f;margin-right:8px}
+.fd-upload-mode-row label{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#2e4035;cursor:pointer}
+.fd-upload-mode-row input{accent-color:var(--fd-green)}
+.fd-order-mode-body{display:flex;flex-direction:column;gap:14px}
+.fd-mode-desc{margin:0;font-size:14px;color:#2e4035;line-height:1.6}
+.fd-mode-desc small{display:block;font-size:12px;color:var(--fd-muted);margin-top:2px}
+.fd-format-notice{padding:16px 18px;border-radius:10px;background:#f2f6fb;border:1px solid #d5e2f2}
+.fd-format-notice strong{display:block;font-size:13px;color:#1f3b5c;margin-bottom:8px}
+.fd-format-notice ul{margin:0;padding-left:18px;font-size:13px;color:#354e6b;line-height:1.75}
+.fd-custom-required-box{padding:16px 18px;border-radius:10px;background:#fdf4f3;border:1px solid #f0d0cd;display:flex;flex-direction:column;gap:10px}
+.fd-custom-required-box strong{font-size:13px;color:#8c2d23}
+.fd-custom-required-box small{font-size:12px;color:#8c544e}
+.fd-required-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fd-required-chips span{padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #e6b8b3;font-size:12px;font-weight:650;color:#8c2d23}
+.fd-tip-strip{padding:11px 16px;border-radius:8px;background:#f7f8f6;border:1px solid var(--fd-line);font-size:13px;color:#3b4940}
+.fd-saved-mappings{display:flex;flex-wrap:wrap;gap:8px}
+.fd-saved-mapping-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#f2f6f0;border:1px solid #c6dccb;font-size:12px;font-weight:650;color:#203f30}
+.fd-saved-mapping-chip button{background:none;border:0;padding:0;cursor:pointer;color:#738077;display:inline-flex}
+.fd-excel-dropzone{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:92px;padding:20px;border-radius:10px;border:1.5px dashed #c8d2c6;background:#fafcf9;font-size:14px;font-weight:650;color:#4a574f;cursor:pointer;transition:border-color .15s,background .15s}
+.fd-excel-dropzone:hover:not(:disabled){border-color:var(--fd-green);background:#f2f7f2;color:var(--fd-deep)}
+.fd-excel-dropzone:disabled{opacity:.6;cursor:not-allowed}
+.fd-mapping-editor{padding:18px;border-radius:12px;background:#f8f9f3;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:14px}
+.fd-mapping-editor h3{margin:0;font-size:15px;color:#18291f}
+.fd-mapping-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.fd-mapping-save-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fd-mapping-save-row input{flex:1;min-width:220px;height:38px;padding:0 12px;border-radius:8px;border:1px solid #d5ddd3;background:#fff;font-size:13px}
+
+/* 주문관리 (/orders) 필터 카드 & 날짜 버튼 */
+.fd-order-filter-card{padding:20px;border-radius:14px;background:#fff;border:1px solid var(--fd-line)}
+.fd-order-filter-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.fd-date-pills{display:flex;flex-wrap:wrap;gap:6px}
+.fd-date-pills button{padding:6px 11px;border-radius:8px;border:1px solid #d5ddd3;background:#fff;font-size:12px;font-weight:600;color:#2e4035;cursor:pointer}
+.fd-date-pills button.active{background:var(--fd-green);border-color:var(--fd-green);color:#fff}
+.fd-page-size-select{height:34px;padding:0 10px;border-radius:8px;border:1px solid #d5ddd3;background:#fff;font-size:12px;color:#203f30}
+@media(max-width:900px){.fd-order-filter-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.fd-order-filter-grid{grid-template-columns:1fr}}
+
+/* 좌측 사이드바 레이아웃 (주문관리 · 판매 인사이트 · 마이페이지 공통) */
+.fd-portal-shell{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 115px);background:#fafbf8}
+.fd-portal-sidebar{background:#fff;border-right:1px solid var(--fd-line);padding:26px 16px;display:flex;flex-direction:column;gap:6px}
+.fd-portal-sidebar>h2{margin:2px 8px 14px;font-size:19px;font-weight:800;color:#18291f;letter-spacing:-.4px}
+.fd-portal-sidebar>.fd-eyebrow{margin-left:8px}
+.fd-portal-nav{display:flex;flex-direction:column;gap:4px}
+.fd-portal-nav a,.fd-portal-nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:#3d4e43;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.fd-portal-nav a:hover,.fd-portal-nav button:hover{background:#f2f6f0;color:#18291f}
+.fd-portal-nav a.active,.fd-portal-nav button.active{background:#edf4ed;color:var(--fd-green);font-weight:750}
+.fd-portal-nav-label{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.fd-portal-nav-label svg{flex-shrink:0;opacity:.85}
+.fd-portal-nav-badge{padding:2px 7px;border-radius:999px;background:var(--fd-green);color:#fff;font-size:11px;font-weight:700}
+.fd-portal-note{margin-top:auto;padding:18px 16px;border-radius:12px;background:#fafbf8;border:1px solid var(--fd-line);display:flex;flex-direction:column;gap:6px}
+.fd-portal-note span{color:var(--fd-green);font-size:14px}
+.fd-portal-note p{margin:0;white-space:pre-line;font-size:14px;font-weight:750;color:#18291f;line-height:1.45}
+.fd-portal-note small{font-size:12px;color:var(--fd-muted);line-height:1.5}
+.fd-portal-main{padding:32px 36px 64px;min-width:0;max-width:1240px}
+@media(max-width:960px){
+  .fd-portal-shell{grid-template-columns:1fr}
+  .fd-portal-sidebar{border-right:0;border-bottom:1px solid var(--fd-line);padding:16px}
+  .fd-portal-nav{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .fd-portal-nav a,.fd-portal-nav button{width:auto;padding:8px 12px}
+  .fd-portal-note{display:none}
+  .fd-portal-main{padding:22px 18px 48px}
+}

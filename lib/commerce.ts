@@ -25,7 +25,10 @@ export type SupplyOrder = { id: string; sellerId: string; supplierId: string; pr
 export type Claim = { id: string; orderId: string; sellerId: string; supplierId: string; type: string; description: string; photo: string; resolution: "refund" | "reship"; status: "open" | "reviewing" | "resolved"; reply?: string; createdAt: string };
 export type Notice = { id: string; memberId: string; title: string; body: string; createdAt: string; read: boolean };
 export type Purchase = { id: string; memberId: string; plan: PlanId; amount: number; productId?: string; status: "pending" | "paid" | "cancelled"; paymentKey?: string; createdAt: string };
-export type CommerceState = { members: Member[]; products: SupplyProduct[]; orders: SupplyOrder[]; claims: Claim[]; notices: Notice[]; purchases: Purchase[]; imageUsage: Record<string, number>; downloads: Record<string, string[]>; projectProducts: Record<string, string>; version: 1 };
+export type ProductMapping = { id: string; memberId: string; excelName: string; excelOption: string; productId: string; productName: string; optionId: string; optionLabel: string; updatedAt: string };
+export type ChannelId = "coupang" | "smartstore" | "11st" | "toss";
+export type ChannelIntegration = { channel: ChannelId; enabled: boolean; apiKey: string; secretKey?: string; vendorId?: string; updatedAt: string };
+export type CommerceState = { members: Member[]; products: SupplyProduct[]; orders: SupplyOrder[]; claims: Claim[]; notices: Notice[]; purchases: Purchase[]; imageUsage: Record<string, number>; downloads: Record<string, string[]>; projectProducts: Record<string, string>; productMappings?: ProductMapping[]; channelIntegrations?: Record<string, ChannelIntegration[]>; version: 1 };
 export const emptyCommerce = (): CommerceState => ({ version: 1, members: [], products: [], orders: [], claims: [], notices: [], purchases: [], imageUsage: {}, downloads: {}, projectProducts: {} });
 export function subscribed(member: Member, now = Date.now()) { return !!member.periodEnd && new Date(member.periodEnd).getTime() > now; }
 export function canOrder(member: Member, productId: string) { return subscribed(member) || member.unlocked.includes(productId); }

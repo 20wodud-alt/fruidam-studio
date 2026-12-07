@@ -26,7 +26,9 @@ function snapshot(state:CommerceState,member:Member|null){
   const operatorEmail=member?.role==="admin"?(process.env.FRUIDAM_ADMIN_NOTIFICATION_EMAIL||process.env.FRUIDAM_OWNER_EMAIL||"").trim().toLowerCase():undefined;
   const permitted=approvedAccess(member);
   const products=state.products.filter(p=>p.status==="approved" || member?.role==="admin" || p.supplierId===member?.id).map(p=>permitted?p:publicProduct(p));
-  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],paymentReady:false,notificationReady:{email:false,kakao:false,sms:false}};
+  const productMappings=permitted&&member?(state.productMappings||[]).filter(m=>member.role==="admin"||m.memberId===member.id):[];
+  const channelIntegrations=permitted&&member?(state.channelIntegrations?.[member.id]||[]).map(c=>({channel:c.channel,enabled:c.enabled,configured:Boolean(c.apiKey),apiKeyHint:c.apiKey?`••••${c.apiKey.slice(-4)}`:"",vendorId:c.vendorId||"",updatedAt:c.updatedAt})):[];
+  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,paymentReady:false,notificationReady:{email:false,kakao:false,sms:false}};
 }
 export async function GET(){try{const member=await currentMember();return NextResponse.json(snapshot(await commerceAccess(),member),{headers:{"Cache-Control":"no-store"}});}catch(error){return failure(error);}}
 function failure(error:unknown){return NextResponse.json({error:error instanceof CommerceError?error.message:"서비스 요청을 처리하지 못했습니다. 다시 확인해주세요."},{status:error instanceof CommerceError?error.status:503});}
@@ -122,6 +124,38 @@ export async function POST(request:Request){
         const ids=Array.isArray(input.ids)?input.ids:[];if(!ids.length)throw new CommerceError("정산할 주문을 선택해주세요.");
         for(const id of ids){const order=s.orders.find(o=>o.id===id);if(!order||order.status!=="delivered"||order.settledAt||s.claims.some(c=>c.orderId===id&&c.status!=="resolved"))throw new CommerceError("배송 완료·미정산·분쟁 없는 주문만 정산할 수 있습니다.");order.settledAt=new Date().toISOString();notice(s,order.supplierId,"정산 지급 완료 기록",`${order.productName}의 지급 완료가 기록됐습니다.`);}
       }else if(input.action==="readNotices"){s.notices.filter(n=>n.memberId===actor.id).forEach(n=>{n.read=true;});
+      }else if(input.action==="saveProductMappings"){
+        const items=Array.isArray(input.items)?input.items.slice(0,200):[];
+        const list=s.productMappings||[];
+        for(const raw of items){
+          if(!raw||typeof raw!=="object")continue;
+          const r=raw as Record<string,unknown>;
+          const excelName=text(r.excelName,150),excelOption=text(r.excelOption,150),productId=text(r.productId,80),productName=text(r.productName,120),optionId=text(r.optionId,80),optionLabel=text(r.optionLabel,150);
+          if(!excelName||!productId||!optionId)continue;
+          const idx=list.findIndex(m=>m.memberId===actor.id&&m.excelName.toLowerCase()===excelName.toLowerCase()&&m.excelOption.toLowerCase()===excelOption.toLowerCase());
+          const entry={id:idx>=0?list[idx].id:randomUUID(),memberId:actor.id,excelName,excelOption,productId,productName,optionId,optionLabel,updatedAt:new Date().toISOString()};
+          if(idx>=0)list[idx]=entry;else list.unshift(entry);
+        }
+        s.productMappings=list.slice(0,1000);
+      }else if(input.action==="deleteProductMappings"){
+        const ids=new Set(Array.isArray(input.ids)?input.ids.filter((x:unknown):x is string=>typeof x==="string"):[]);
+        s.productMappings=(s.productMappings||[]).filter(m=>!ids.has(m.id)||(actor.role!=="admin"&&m.memberId!==actor.id));
+      }else if(input.action==="saveChannelIntegration"){
+        const ch=text(input.channel,30) as "coupang"|"smartstore"|"11st"|"toss";
+        if(!["coupang","smartstore","11st","toss"].includes(ch))throw new CommerceError("지원하지 않는 판매 채널입니다.");
+        if(!s.channelIntegrations)s.channelIntegrations={};
+        const current=s.channelIntegrations[actor.id]||[];
+        const old=current.find(c=>c.channel===ch);
+        if(input.clearKey){
+          s.channelIntegrations[actor.id]=current.filter(c=>c.channel!==ch);
+        }else{
+          const apiKey=text(input.apiKey,300)||old?.apiKey||"";
+          const secretKey=text(input.secretKey,300)||old?.secretKey||"";
+          const vendorId=text(input.vendorId,100)||old?.vendorId||"";
+          if(!apiKey)throw new CommerceError("API 인증키를 입력해주세요.");
+          const nextEntry={channel:ch,enabled:input.enabled!==false,apiKey,secretKey,vendorId,updatedAt:new Date().toISOString()};
+          s.channelIntegrations[actor.id]=[nextEntry,...current.filter(c=>c.channel!==ch)];
+        }
       }else if(input.action==="purchase"){
         const plan=plans.find(p=>p.id===input.plan);if(!plan)throw new CommerceError("요금제를 선택해주세요.");if(actor.role!=="seller")throw new CommerceError("셀러 계정에서 이용권을 구매해주세요.");
         if(plan.id!=="single")throw new CommerceError("월 자동결제는 결제사 계약 연결 후 열립니다. 현재는 건별 결제 연결을 준비하고 있습니다.",503);

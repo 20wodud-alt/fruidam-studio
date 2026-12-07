@@ -69,4 +69,4 @@ async function handlePOST(request: Request) {
   }
 }
 
-export const POST = withApiAccess(handlePOST, "admin");
+export const POST = withApiAccess(handlePOST);

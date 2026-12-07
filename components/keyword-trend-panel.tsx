@@ -13,7 +13,7 @@ function formatDateOffset(daysAgo: number) {
   return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function KeywordTrendPanel() {
+export function KeywordTrendPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   const [input, setInput] = useState("사과, 감홍사과");
   const [range, setRange] = useState<"1y" | "2y" | "3y" | "custom">("1y");
   const [startDate, setStartDate] = useState(() => formatDateOffset(365));
@@ -58,7 +58,10 @@ export function KeywordTrendPanel() {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.needsKey) setShowKeyBox(true);
+        if (data.needsKey) {
+          if (isAdmin) setShowKeyBox(true);
+          else throw new Error("네이버 데이터랩 API가 아직 연결되지 않았습니다. 운영자에게 문의해주세요.");
+        }
         throw new Error(data.error || "조회하지 못했어요.");
       }
       setResults(Array.isArray(data.results) ? data.results : []);
@@ -89,18 +92,20 @@ export function KeywordTrendPanel() {
             네이버 데이터랩 검색어 트렌드로 키워드의 네이버 검색 추이를 조회합니다. 값은 실제 검색 횟수가 아니라, 조회 기간 중 최다 검색 시점을 100으로 둔 상대 지수입니다.
           </p>
         </div>
-        <button type="button" className="light-button" onClick={() => setShowKeyBox(!showKeyBox)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 10, border: "1px solid #dce2da", background: "#fff", cursor: "pointer", fontSize: 13 }}>
-          <KeyRound size={14} />네이버 API 키 설정
-        </button>
+        {isAdmin && (
+          <button type="button" onClick={() => setShowKeyBox(!showKeyBox)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 14px", borderRadius: 10, border: "1px solid #cfd8cd", background: "#fff", color: "#203f30", fontWeight: 650, cursor: "pointer", fontSize: 13 }}>
+            <KeyRound size={14} />네이버 API 키 설정
+          </button>
+        )}
       </div>
 
-      {showKeyBox && (
+      {isAdmin && showKeyBox && (
         <div style={{ background: "#f7faf6", border: "1px solid #d7e2d5", borderRadius: 14, padding: 18, display: "grid", gap: 10 }}>
-          <strong style={{ fontSize: 14 }}>네이버 클라우드 NAVER API HUB 키 (.env.local 또는 브라우저 저장)</strong>
+          <strong style={{ fontSize: 14, color: "#18291f" }}>네이버 클라우드 NAVER API HUB 키 (.env.local 또는 브라우저 저장)</strong>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 10 }}>
-            <input placeholder="Client ID (X-NCP-APIGW-API-KEY-ID)" value={clientId} onChange={e => setClientId(e.target.value)} style={{ padding: "9px 12px", borderRadius: 8, border: "1px solid #cfd8cd" }} />
-            <input type="password" placeholder="Client Secret (X-NCP-APIGW-API-KEY)" value={clientSecret} onChange={e => setClientSecret(e.target.value)} style={{ padding: "9px 12px", borderRadius: 8, border: "1px solid #cfd8cd" }} />
-            <button type="button" className="dark-button" onClick={saveKeys} style={{ padding: "9px 16px", borderRadius: 8 }}>저장</button>
+            <input placeholder="Client ID (X-NCP-APIGW-API-KEY-ID)" value={clientId} onChange={e => setClientId(e.target.value)} style={{ padding: "9px 12px", borderRadius: 8, border: "1px solid #cfd8cd", background: "#fff" }} />
+            <input type="password" placeholder="Client Secret (X-NCP-APIGW-API-KEY)" value={clientSecret} onChange={e => setClientSecret(e.target.value)} style={{ padding: "9px 12px", borderRadius: 8, border: "1px solid #cfd8cd", background: "#fff" }} />
+            <button type="button" onClick={saveKeys} style={{ padding: "9px 18px", borderRadius: 8, border: 0, background: "#315b42", color: "#fff", fontWeight: 700, cursor: "pointer" }}>저장</button>
           </div>
           <small style={{ color: "#6a7268" }}>2026년 7월 30일 이후 데이터랩(검색어 트렌드) 신규 신청은 네이버 클라우드 플랫폼(ncloud.com → NAVER API HUB)으로 이관되었습니다.</small>
         </div>
