@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, CreditCard, Download, FileText, Link2, Package, Plus, User, Wallet } from "lucide-react";
+import { ArrowRight, Check, CircleHelp, Copy, CreditCard, Download, FileText, Leaf, Link2, Package, Plus, User, Wallet } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
+import { ServiceFooter } from "@/components/service-footer";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
 import { MypageStatements } from "@/components/mypage-statements";
-import { orderLabels, plans, subscribed, won, type ChannelId, type Member, type SupplyOrder, type WalletKind, type WalletTransaction } from "@/lib/commerce";
+import { MypageManage, type ManageTab } from "@/components/mypage-manage";
+import { plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
 import "@/app/commerce.css";
 
-type Tab = "profile" | "wallet" | "orders" | "statements" | "plan" | "integrations";
+type Tab = "profile" | "wallet" | "statements" | "plan" | "integrations" | ManageTab;
 type ChannelInfo = { channel: ChannelId; enabled: boolean; configured: boolean; apiKeyHint: string; vendorId: string; updatedAt: string };
 const CHANNELS_META: { id: ChannelId; label: string; desc: string }[] = [
   { id: "coupang", label: "쿠팡 (Wing API)", desc: "발주서 자동 수집 및 송장 등록 연동" },
@@ -19,7 +21,10 @@ const ROLE_LABEL: Record<Member["role"], string> = { seller: "셀러", supplier:
 
 export function MypageView() {
   const [member, setMember] = useState<Member | null | undefined>(undefined);
+  const [products, setProducts] = useState<SupplyProduct[]>([]);
   const [orders, setOrders] = useState<SupplyOrder[]>([]);
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [manageBusy, setManageBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("profile");
   const [integrations, setIntegrations] = useState<ChannelInfo[]>([]);
   const [editingChannel, setEditingChannel] = useState<ChannelId | null>(null);
@@ -40,13 +45,27 @@ export function MypageView() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("tab");
-    if (q === "business") setTab("profile");
-    else if (q === "wallet" || q === "orders" || q === "statements" || q === "plan" || q === "profile" || q === "integrations") setTab(q);
     void fetch("/api/commerce", { cache: "no-store" })
       .then(r => r.json())
       .then(d => {
+        if (q === "business") setTab("profile");
+        else if (
+          q === "wallet" ||
+          q === "statements" ||
+          q === "plan" ||
+          q === "profile" ||
+          q === "integrations" ||
+          q === "dashboard" ||
+          q === "manage-orders" ||
+          q === "manage-claims" ||
+          q === "manage-settlements"
+        ) {
+          setTab(q);
+        }
         setMember(d.member || null);
+        setProducts(Array.isArray(d.products) ? d.products : []);
         setOrders(Array.isArray(d.orders) ? d.orders : []);
+        setClaims(Array.isArray(d.claims) ? d.claims : []);
         if (Array.isArray(d.channelIntegrations)) setIntegrations(d.channelIntegrations);
         if (Array.isArray(d.walletTransactions)) setWalletLogs(d.walletTransactions);
       })
@@ -59,11 +78,36 @@ export function MypageView() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const displayName = member ? (member.name === "열매담" ? "산지록" : member.name) : "";
   const referralCode = member ? member.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase() : "";
   const referralUrl = typeof window !== "undefined" && referralCode ? `${window.location.origin}/login?mode=signup&code=${referralCode}` : "";
   const activePlan = member?.plan ? plans.find(p => p.id === member.plan) : null;
   const isSubscribed = member ? subscribed(member) : false;
+  const canManageSupplier = !!member && (member.role === "admin" || (member.role === "seller" && isSubscribed));
+
+  async function actManage(payload: Record<string, unknown>, message = "저장했습니다.") {
+    if (manageBusy) return false;
+    setManageBusy(true);
+    try {
+      const r = await fetch("/api/commerce", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "처리하지 못했습니다.");
+      if (d.member) setMember(d.member);
+      if (Array.isArray(d.products)) setProducts(d.products);
+      if (Array.isArray(d.orders)) setOrders(d.orders);
+      if (Array.isArray(d.claims)) setClaims(d.claims);
+      if (message) setToast(message);
+      return true;
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "처리하지 못했습니다.");
+      return false;
+    } finally {
+      setManageBusy(false);
+    }
+  }
 
   const biz = member?.supplierApplication;
   const [pwSending, setPwSending] = useState(false);
@@ -93,10 +137,17 @@ export function MypageView() {
   const mypageNavItems: SidebarNavItem[] = [
     { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
     { id: "wallet", label: "예치금/적립금", icon: <Wallet size={16} />, active: tab === "wallet", onClick: () => setTab("wallet") },
-    { id: "orders", label: "주문·발주 내역", icon: <Package size={16} />, active: tab === "orders", onClick: () => setTab("orders") },
     { id: "statements", label: "거래명세서", icon: <FileText size={16} />, active: tab === "statements", onClick: () => setTab("statements") },
     { id: "plan", label: "이용권·요금제", icon: <CreditCard size={16} />, active: tab === "plan", onClick: () => setTab("plan") },
     { id: "integrations", label: "연동 관리", icon: <Link2 size={16} />, active: tab === "integrations", onClick: () => setTab("integrations") },
+    ...(canManageSupplier
+      ? [
+          { id: "dashboard", label: "대시보드", icon: <Leaf size={16} />, active: tab === "dashboard", onClick: () => setTab("dashboard") },
+          { id: "manage-orders", label: "주문·배송 관리", icon: <Package size={16} />, active: tab === "manage-orders", onClick: () => setTab("manage-orders") },
+          { id: "manage-claims", label: "문제 접수", icon: <CircleHelp size={16} />, active: tab === "manage-claims", onClick: () => setTab("manage-claims") },
+          { id: "manage-settlements", label: "정산 내역", icon: <Wallet size={16} />, active: tab === "manage-settlements", onClick: () => setTab("manage-settlements") },
+        ]
+      : []),
   ];
 
   const depositBalance = member?.depositBalance || 0;
@@ -355,44 +406,26 @@ export function MypageView() {
               </div>
             )}
 
-            {tab === "orders" && (
-              <section className="fd-mypage-card">
-                <div className="fd-between" style={{ marginBottom: 14 }}>
-                  <h3>최근 주문·발주 내역 ({orders.length}건)</h3>
-                  <a className="fd-text-link" href="/cart">장바구니 보기 <ArrowRight size={14} /></a>
-                </div>
-                {orders.length ? (
-                  <div className="fd-orders">
-                    {orders.slice(0, 10).map(o => (
-                      <article className="fd-order" key={o.id}>
-                        <div className="fd-between">
-                          <span className={`fd-status ${o.status}`}>{orderLabels[o.status]}</span>
-                          <small>{new Date(o.createdAt).toLocaleDateString("ko-KR")} · {o.id.slice(0, 8)}</small>
-                        </div>
-                        <div className="fd-order-body">
-                          <div>
-                            <h3>{o.productName}</h3>
-                            <p>{o.optionLabel} · {o.quantity}개</p>
-                            <small>{o.recipient} · {o.address}</small>
-                          </div>
-                          <strong>{won(o.amount)}</strong>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="fd-empty">
-                    <span><Package size={26} /></span>
-                    <h2>주문 내역이 없습니다.</h2>
-                    <p>공급상품 둘러보기에서 상품을 주문하거나 장바구니에 담아보세요.</p>
-                  </div>
-                )}
-              </section>
-            )}
-
             {tab === "statements" && (
               <MypageStatements member={member} orders={orders} onToast={setToast} />
             )}
+
+            {canManageSupplier &&
+              (tab === "dashboard" ||
+                tab === "manage-orders" ||
+                tab === "manage-claims" ||
+                tab === "manage-settlements") && (
+                <MypageManage
+                  tab={tab}
+                  member={member}
+                  products={products}
+                  orders={orders}
+                  claims={claims}
+                  busy={manageBusy}
+                  act={actManage}
+                  onSwitchTab={next => setTab(next)}
+                />
+              )}
 
             {tab === "plan" && (
               <section className="fd-mypage-card">
@@ -495,6 +528,7 @@ export function MypageView() {
         </div>
       )}
       {toast && <div className="fd-toast" role="status"><Check size={17} />{toast}</div>}
+      <ServiceFooter />
     </div>
   );
 }

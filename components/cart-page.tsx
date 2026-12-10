@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, ClipboardList, LoaderCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
+import { ServiceFooter } from "@/components/service-footer";
 import { OrderSidebarShell } from "@/components/order-sidebar";
 import { onCartChange, readCart, removeFromCart, updateCartQuantity, type CartItem } from "@/lib/cart-store";
 import { won, type Member } from "@/lib/commerce";
@@ -168,6 +169,7 @@ export function CartPage() {
         )}
       </OrderSidebarShell>
       {toast && <div className="fd-toast" role="status"><Check size={17} />{toast}</div>}
+      <ServiceFooter />
     </div>
   );
 }

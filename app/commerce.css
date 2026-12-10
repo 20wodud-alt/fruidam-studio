@@ -368,3 +368,36 @@
   .fd-stmt-preview-dialog{box-shadow:none;border:0;max-width:none;width:100%;max-height:none;padding:0}
   .fd-stmt-no-print{display:none!important}
 }
+
+/* 공통 사업자 정보 푸터 */
+.fd-footer-wrap{background:#f8f9f5;border-top:1px solid #e6eae2;color:#55635a}
+.fd-footer-inner{padding-top:34px;padding-bottom:28px;display:flex;flex-direction:column;gap:18px}
+.fd-footer-top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.fd-footer-brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.fd-footer-brand p{margin:0;font-size:12.5px;color:#68746c}
+.fd-footer-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:#2e4035}
+.fd-footer-links a:hover{color:var(--fd-green)}
+.fd-footer-biz{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:1.6;color:#6a766e}
+.fd-footer-biz p{margin:0}
+.fd-footer-bottom{padding-top:16px;border-top:1px solid #e6eae2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fd-footer-bottom small{font-size:11.5px;color:#828d86}
+@media print{
+  .fd-footer-wrap{display:none!important}
+}
+.fd-footer-notice{margin-top:6px!important;font-size:11.5px;color:#7d8981}
+.fd-footer-legal{display:flex;align-items:center;gap:10px;font-size:12px;color:#55635a}
+.fd-footer-legal a:hover{color:var(--fd-green);text-decoration:underline}
+.fd-footer-legal span{color:#cbd3cd}
+
+/* 이용약관 · 개인정보처리방침 */
+.fd-legal-main{padding-top:44px;padding-bottom:72px;max-width:860px}
+.fd-legal-card{background:#fff;border:1px solid var(--fd-line);border-radius:14px;padding:34px 36px;display:flex;flex-direction:column;gap:22px}
+.fd-legal-card h1{margin:0;font-size:26px;font-weight:800;color:var(--fd-deep)}
+.fd-legal-meta{margin:4px 0 0;font-size:12.5px;color:var(--fd-muted)}
+.fd-legal-section{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid #eef1ec}
+.fd-legal-section h2{margin:0;font-size:16px;font-weight:750;color:#18291f}
+.fd-legal-section p,.fd-legal-section li{margin:0;font-size:13.5px;line-height:1.75;color:#38463e}
+.fd-legal-section ul,.fd-legal-section ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+@media(max-width:600px){
+  .fd-legal-card{padding:24px 20px}
+}

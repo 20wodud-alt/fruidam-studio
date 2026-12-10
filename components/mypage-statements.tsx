@@ -18,7 +18,7 @@ const SUPPLIER_BUSINESS_INFO = {
   name: "스마트미샵",
   businessNumber: "320-26-01752",
   representative: "김재영",
-  address: "경기도 김포시 유현로 200, 120동 1101호(풍무동, 풍무 푸르지오)",
+  address: "경기도 김포시 풍무1로 65-1, 풍무씨티프라자 2층 202호",
   businessType: "도매 및 소매업 / 전자상거래 소매업",
 };
 

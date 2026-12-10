@@ -33,9 +33,6 @@ export function ServiceHeader({ active, member, unread = false, onNotices, onNav
     }catch(reason){setLogoutError(reason instanceof Error?reason.message:"로그아웃하지 못했습니다. 다시 시도해주세요.");}
     finally{setSigningOut(false);}
   }
-  const destination = member?.role === "supplier" ? "/supplier" : member?.role === "admin" ? "/admin" : "/seller";
-  const role = member?.role === "supplier" ? "공급처" : member?.role === "admin" ? "운영자" : "셀러";
-  const ordersUrl = `${destination}?tab=orders`;
 
   return <div className="fd-app fd-service-shell">
     <div className="fd-topline"><div className="fd-topline-message">산지의 좋은 과일과, 판매의 첫 시작을 잇습니다.<span>SANJIROK · GROW TOGETHER</span></div><div className="fd-top-account" role="group" aria-label="로그인 계정">{member?<><strong title={member.name === "열매담" ? "산지록" : member.name}>{member.name === "열매담" ? "산지록" : member.name}</strong><i aria-hidden="true"/><button type="button" disabled={signingOut} onClick={()=>void logout()}>{signingOut?"로그아웃 중":"로그아웃"}</button></>:<a href="/login" onClick={onNavigate}>로그인</a>}</div></div>
@@ -43,6 +40,7 @@ export function ServiceHeader({ active, member, unread = false, onNotices, onNav
     <header className="fd-header">
       <BrandLogo onClick={onNavigate}/>
       <nav id="fruidam-service-menu" className={mobile ? "fd-nav open" : "fd-nav"} aria-label="주 메뉴">
+        <a href="/about" className={active === "/about" ? "active" : ""} onClick={onNavigate}>산지록 이야기</a>
         <a href="/catalog" className={active === "/catalog" ? "active" : ""} onClick={onNavigate}>공급상품</a>
         <div className="fd-nav-group" onMouseEnter={() => setOpenMenu("orders")} onMouseLeave={() => setOpenMenu(null)}>
           <button type="button" className={active === "/cart" || active === "/orders/input" || active.startsWith("/orders") ? "active" : ""} aria-expanded={openMenu === "orders"} onClick={() => setOpenMenu(openMenu === "orders" ? null : "orders")}>
@@ -54,7 +52,6 @@ export function ServiceHeader({ active, member, unread = false, onNotices, onNav
             <a href="/orders?tab=history" onClick={onNavigate}>주문내역</a>
             <a href="/orders?tab=matching" onClick={onNavigate}>매칭내역</a>
             <a href="/orders?tab=channels" onClick={onNavigate}>채널 주문</a>
-            <a href={ordersUrl} onClick={onNavigate}>나의 주문·배송 관리</a>
           </div>
         </div>
         <div className="fd-nav-group" onMouseEnter={() => setOpenMenu("insights")} onMouseLeave={() => setOpenMenu(null)}>
@@ -70,7 +67,6 @@ export function ServiceHeader({ active, member, unread = false, onNotices, onNav
         </div>
         <a href="/studio" className={active === "/studio" ? "active" : ""} onClick={onNavigate}>상세페이지 스튜디오</a>
         <a href="/pricing" className={active === "/pricing" ? "active" : ""} onClick={onNavigate}>요금제</a>
-        {member?.role === "admin" && <a href="/admin" className={active === "/admin" ? "active" : ""} onClick={onNavigate}>운영 관리</a>}
       </nav>
       <div className="fd-header-actions">
         <a href="/cart" className="fd-icon fd-cart-link" aria-label="장바구니" onClick={onNavigate}>

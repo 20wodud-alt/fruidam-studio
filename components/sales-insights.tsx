@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Calculator, CalendarDays, Search, TrendingUp } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
+import { ServiceFooter } from "@/components/service-footer";
 import { PortalSidebarLayout } from "@/components/portal-sidebar-layout";
 import { KeywordTrendPanel } from "@/components/keyword-trend-panel";
 import { MarginCalculatorPanel } from "@/components/margin-calculator-panel";
@@ -303,6 +304,7 @@ export function SalesInsights() {
           </div>
         )}
       </PortalSidebarLayout>
+      <ServiceFooter />
     </div>
   );
 }

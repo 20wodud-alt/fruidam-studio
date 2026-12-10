@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { ClipboardList, FileSpreadsheet, GitCompare, Package, ShoppingBag, Store } from "lucide-react";
+import { ClipboardList, FileSpreadsheet, GitCompare, ShoppingBag, Store } from "lucide-react";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
 import { onCartChange, readCart } from "@/lib/cart-store";
 import type { Member } from "@/lib/commerce";
@@ -23,7 +23,7 @@ export function OrderSidebarShell({
     return onCartChange(sync);
   }, []);
 
-  const ordersUrl = member?.role === "admin" ? "/admin?tab=orders" : member?.role === "supplier" ? "/supplier?tab=orders" : "/seller?tab=orders";
+  void member;
   const items: SidebarNavItem[] = [
     { id: "input", label: "주문입력", href: "/orders/input", icon: <FileSpreadsheet size={16} />, active: activeId === "input" },
     { id: "cart", label: "발주 예정 목록 (장바구니)", href: "/cart", icon: <ShoppingBag size={16} />, badge: cartCount > 0 ? cartCount : undefined, active: activeId === "cart" },
@@ -36,7 +36,6 @@ export function OrderSidebarShell({
     onSelectTab
       ? { id: "channels", label: "채널 주문", icon: <Store size={16} />, active: activeId === "channels", onClick: () => onSelectTab("channels") }
       : { id: "channels", label: "채널 주문", href: "/orders?tab=channels", icon: <Store size={16} />, active: activeId === "channels" },
-    { id: "portal", label: "나의 주문·배송 관리", href: ordersUrl, icon: <Package size={16} /> },
   ];
 
   return (

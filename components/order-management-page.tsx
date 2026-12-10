@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Check, Download, Plus, Search, Trash2 } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
+import { ServiceFooter } from "@/components/service-footer";
 import { OrderSidebarShell } from "@/components/order-sidebar";
 import { orderLabels, won, type Member, type OrderStatus, type SupplyOrder } from "@/lib/commerce";
 import { deleteProductMappings, readProductMappings, type ProductMappingEntry } from "@/lib/order-excel";
@@ -569,6 +570,7 @@ export function OrderManagementPage() {
         )}
       </OrderSidebarShell>
       {toast && <div className="fd-toast" role="status"><Check size={17} />{toast}</div>}
+      <ServiceFooter />
     </div>
   );
 }
