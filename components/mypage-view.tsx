@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, CreditCard, Download, Link2, Package, Plus, User, Wallet } from "lucide-react";
+import { ArrowRight, Check, Copy, CreditCard, Download, FileText, Link2, Package, Plus, User, Wallet } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
+import { MypageStatements } from "@/components/mypage-statements";
 import { orderLabels, plans, subscribed, won, type ChannelId, type Member, type SupplyOrder, type WalletKind, type WalletTransaction } from "@/lib/commerce";
 import "@/app/commerce.css";
 
-type Tab = "profile" | "wallet" | "orders" | "plan" | "integrations";
+type Tab = "profile" | "wallet" | "orders" | "statements" | "plan" | "integrations";
 type ChannelInfo = { channel: ChannelId; enabled: boolean; configured: boolean; apiKeyHint: string; vendorId: string; updatedAt: string };
 const CHANNELS_META: { id: ChannelId; label: string; desc: string }[] = [
   { id: "coupang", label: "쿠팡 (Wing API)", desc: "발주서 자동 수집 및 송장 등록 연동" },
@@ -40,7 +41,7 @@ export function MypageView() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("tab");
     if (q === "business") setTab("profile");
-    else if (q === "wallet" || q === "orders" || q === "plan" || q === "profile" || q === "integrations") setTab(q);
+    else if (q === "wallet" || q === "orders" || q === "statements" || q === "plan" || q === "profile" || q === "integrations") setTab(q);
     void fetch("/api/commerce", { cache: "no-store" })
       .then(r => r.json())
       .then(d => {
@@ -93,6 +94,7 @@ export function MypageView() {
     { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
     { id: "wallet", label: "예치금/적립금", icon: <Wallet size={16} />, active: tab === "wallet", onClick: () => setTab("wallet") },
     { id: "orders", label: "주문·발주 내역", icon: <Package size={16} />, active: tab === "orders", onClick: () => setTab("orders") },
+    { id: "statements", label: "거래명세서", icon: <FileText size={16} />, active: tab === "statements", onClick: () => setTab("statements") },
     { id: "plan", label: "이용권·요금제", icon: <CreditCard size={16} />, active: tab === "plan", onClick: () => setTab("plan") },
     { id: "integrations", label: "연동 관리", icon: <Link2 size={16} />, active: tab === "integrations", onClick: () => setTab("integrations") },
   ];
@@ -386,6 +388,10 @@ export function MypageView() {
                   </div>
                 )}
               </section>
+            )}
+
+            {tab === "statements" && (
+              <MypageStatements member={member} orders={orders} onToast={setToast} />
             )}
 
             {tab === "plan" && (
