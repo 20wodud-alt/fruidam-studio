@@ -7,6 +7,7 @@ import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-si
 import { MypageStatements } from "@/components/mypage-statements";
 import { MypageManage, type ManageTab } from "@/components/mypage-manage";
 import { plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
+import { startTossPayment } from "@/lib/toss-client";
 import "@/app/commerce.css";
 
 type Tab = "profile" | "wallet" | "statements" | "plan" | "integrations" | ManageTab;
@@ -24,6 +25,7 @@ export function MypageView() {
   const [products, setProducts] = useState<SupplyProduct[]>([]);
   const [orders, setOrders] = useState<SupplyOrder[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
+  const [paymentReady, setPaymentReady] = useState(false);
   const [manageBusy, setManageBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("profile");
   const [integrations, setIntegrations] = useState<ChannelInfo[]>([]);
@@ -66,6 +68,7 @@ export function MypageView() {
         setProducts(Array.isArray(d.products) ? d.products : []);
         setOrders(Array.isArray(d.orders) ? d.orders : []);
         setClaims(Array.isArray(d.claims) ? d.claims : []);
+        setPaymentReady(Boolean(d.paymentReady));
         if (Array.isArray(d.channelIntegrations)) setIntegrations(d.channelIntegrations);
         if (Array.isArray(d.walletTransactions)) setWalletLogs(d.walletTransactions);
       })
@@ -519,10 +522,48 @@ export function MypageView() {
               <button type="button" className="fd-icon" onClick={() => !walletBusy && setWalletModal(null)}>×</button>
             </div>
             <form className="fd-form" onSubmit={e => { e.preventDefault(); void submitWalletRequest(); }}>
-              <label>신청 금액 (원)<input type="number" min={1000} step={1000} required placeholder="예: 100000" value={walletAmount} onChange={e => setWalletAmount(e.target.value)} /></label>
+              <label>신청 금액 (원)<input type="text" inputMode="numeric" required placeholder="예: 100,000" value={walletAmount ? Number(walletAmount).toLocaleString("ko-KR") : ""} onChange={e => { const digits = e.target.value.replace(/[^0-9]/g, ""); if (digits.length <= 9) setWalletAmount(digits); }} /></label>
               <label>{walletModal === "charge" ? "입금자명" : "환불 계좌 (은행 / 계좌번호 / 예금주)"}<input required maxLength={120} placeholder={walletModal === "charge" ? "예: 김재영" : "예: 국민 123-456-7890 홍길동"} value={walletExtra} onChange={e => setWalletExtra(e.target.value)} /></label>
               <p className="fd-caption" style={{ margin: 0 }}>{walletModal === "charge" ? "충전 신청 후 운영자 입금 확인이 완료되면 예치금 잔액에 반영됩니다." : `현재 보유 예치금: ${won(depositBalance)}`}</p>
-              <button type="submit" className="fd-button" disabled={walletBusy}>{walletBusy ? "접수 중..." : walletModal === "charge" ? "충전 신청하기" : "환불 신청하기"}</button>
+              {walletModal === "charge" && paymentReady && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <button
+                    type="button"
+                    className="fd-button"
+                    disabled={walletBusy || Number(walletAmount) < 1000}
+                    onClick={async () => {
+                      setWalletBusy(true);
+                      try {
+                        await startTossPayment({ kind: "wallet", method: "카드", amount: Number(walletAmount) });
+                      } catch (err) {
+                        setToast(err instanceof Error ? err.message : "결제창을 열지 못했습니다.");
+                      } finally {
+                        setWalletBusy(false);
+                      }
+                    }}
+                  >
+                    신용카드 충전
+                  </button>
+                  <button
+                    type="button"
+                    className="fd-button outline"
+                    disabled={walletBusy || Number(walletAmount) < 1000}
+                    onClick={async () => {
+                      setWalletBusy(true);
+                      try {
+                        await startTossPayment({ kind: "wallet", method: "가상계좌", amount: Number(walletAmount) });
+                      } catch (err) {
+                        setToast(err instanceof Error ? err.message : "가상계좌 발급을 열지 못했습니다.");
+                      } finally {
+                        setWalletBusy(false);
+                      }
+                    }}
+                  >
+                    가상계좌 충전
+                  </button>
+                </div>
+              )}
+              <button type="submit" className="fd-button" disabled={walletBusy}>{walletBusy ? "접수 중..." : walletModal === "charge" ? "무통장 충전 신청하기" : "환불 신청하기"}</button>
             </form>
           </section>
         </div>

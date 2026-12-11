@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { currentMember, requireMember, sameOrigin } from "@/lib/commerce-auth";
 import { CommerceError, commerceAccess } from "@/lib/commerce-store";
-import { optionName, canOrder, orderLabels, plans, sampleProducts, subscribed, type CommerceState, type Member, type SupplyProduct, type SupplyOrder } from "@/lib/commerce";
+import { optionName, orderLabels, plans, sampleProducts, subscribed, won, type CommerceState, type Member, type SupplyProduct } from "@/lib/commerce";
+import { isTossConfigured } from "@/lib/toss-payments";
 import { studioAccess } from "@/lib/studio-store";
 import { generateSections, type Product, type StudioProject } from "@/lib/studio";
 import { createPendingOrder } from "@/lib/commerce-orders";
@@ -29,7 +30,7 @@ function snapshot(state:CommerceState,member:Member|null){
   const productMappings=permitted&&member?(state.productMappings||[]).filter(m=>member.role==="admin"||m.memberId===member.id):[];
   const channelIntegrations=permitted&&member?(state.channelIntegrations?.[member.id]||[]).map(c=>({channel:c.channel,enabled:c.enabled,configured:Boolean(c.apiKey),apiKeyHint:c.apiKey?`••••${c.apiKey.slice(-4)}`:"",vendorId:c.vendorId||"",updatedAt:c.updatedAt})):[];
   const walletTransactions=member?(state.walletTransactions||[]).filter(t=>t.memberId===member.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[];
-  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:false,notificationReady:{email:false,kakao:false,sms:false}};
+  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:isTossConfigured(),notificationReady:{email:false,kakao:false,sms:false}};
 }
 export async function GET(){try{const member=await currentMember();return NextResponse.json(snapshot(await commerceAccess(),member),{headers:{"Cache-Control":"no-store"}});}catch(error){return failure(error);}}
 function failure(error:unknown){return NextResponse.json({error:error instanceof CommerceError?error.message:"서비스 요청을 처리하지 못했습니다. 다시 확인해주세요."},{status:error instanceof CommerceError?error.status:503});}
@@ -171,6 +172,22 @@ export async function POST(request:Request){
           const nextEntry={channel:ch,enabled:input.enabled!==false,apiKey,secretKey,vendorId,updatedAt:new Date().toISOString()};
           s.channelIntegrations[actor.id]=[nextEntry,...current.filter(c=>c.channel!==ch)];
         }
+      }else if(input.action==="purchasePlanWithDeposit"){
+        const plan=plans.find(p=>p.id===input.plan);if(!plan)throw new CommerceError("요금제를 선택해주세요.");
+        const balance=actor.depositBalance||0;
+        if(balance<plan.price)throw new CommerceError("보유 예치금이 부족합니다. 마이페이지에서 예치금을 충전해주세요.");
+        actor.depositBalance=balance-plan.price;
+        const list=s.walletTransactions||[];
+        list.unshift({id:randomUUID(),memberId:actor.id,wallet:"deposit",kind:"use",amount:-plan.price,balanceAfter:actor.depositBalance,memo:`${plan.name} 이용권 결제 (상세페이지 ${plan.count}건)`,status:"completed",createdAt:new Date().toISOString()});
+        s.walletTransactions=list.slice(0,2000);
+        s.purchases.unshift({id:randomUUID(),memberId:actor.id,plan:plan.id,amount:plan.price,status:"paid",createdAt:new Date().toISOString()});
+        actor.plan=plan.id;
+        actor.credits=(actor.credits||0)+plan.count;
+        if(plan.id!=="single"){
+          const baseMs=actor.periodEnd&&new Date(actor.periodEnd).getTime()>Date.now()?new Date(actor.periodEnd).getTime():Date.now();
+          actor.periodEnd=new Date(baseMs+30*24*60*60*1000).toISOString();
+        }
+        notice(s,actor.id,"이용권 결제 완료",`${plan.name} (${won(plan.price)}) 결제가 완료되었습니다.`);
       }else if(input.action==="purchase"){
         const plan=plans.find(p=>p.id===input.plan);if(!plan)throw new CommerceError("요금제를 선택해주세요.");if(actor.role!=="seller")throw new CommerceError("셀러 계정에서 이용권을 구매해주세요.");
         if(plan.id!=="single")throw new CommerceError("월 자동결제는 결제사 계약 연결 후 열립니다. 현재는 건별 결제 연결을 준비하고 있습니다.",503);

@@ -139,6 +139,8 @@
 .fd-season-head span{font-size:13px;font-weight:800;color:var(--fd-green)}
 .fd-season-col>small{font-size:12px;color:var(--fd-muted);margin-bottom:4px}
 .fd-season-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--fd-line)}
+.fd-season-item>div{min-width:0;flex:1}
+.fd-season-item .fd-button{white-space:nowrap;flex-shrink:0}
 .fd-season-item strong{display:block;font-size:14px;color:#18291f}
 .fd-season-item small{display:block;font-size:11px;color:var(--fd-muted);margin-top:2px}
 .fd-month-section h2{font-size:20px;color:#18291f;margin:0}
@@ -401,3 +403,32 @@
 @media(max-width:600px){
   .fd-legal-card{padding:24px 20px}
 }
+
+/* 요금제 카드 호버 & 클릭 선택 */
+.fd-pricing .fd-plan{display:flex;flex-direction:column;cursor:pointer;position:relative;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
+.fd-pricing .fd-plan:hover{background:#f7faf6;border-color:#8fb295;transform:translateY(-3px);box-shadow:0 10px 24px rgba(49,91,66,.08)}
+.fd-pricing .fd-plan.recommended:not(.selected){border-color:#d7e2d5}
+.fd-pricing .fd-plan.selected{background:#f3f8f2;border:2px solid var(--fd-green);box-shadow:0 12px 28px rgba(49,91,66,.12)}
+.fd-pricing .fd-plan>.fd-button{margin-top:auto}
+.fd-plan-selected-badge{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#edf4ed;border:1px solid #c6dccb;color:var(--fd-green);font-size:11px;font-weight:700}
+.fd-plan-unit-badge{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:4px 0 6px;padding:4px 9px;border-radius:6px;background:#f4f7f4;font-size:11.5px;color:#55635a;font-weight:600}
+.fd-plan-unit-badge strong{color:var(--fd-green);font-weight:750}
+.fd-plan-feature-common{color:#7a867e}
+.fd-plan-feature-common svg{opacity:.65}
+.fd-plan-feature-key{color:#18291f;font-weight:700}
+.fd-plan-feature-key svg{color:var(--fd-green)}
+.fd-plan-summary-bar{margin-top:22px;padding:18px 24px;border-radius:12px;background:#f4f8f4;border:1px solid #cfe0d2;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.fd-plan-summary-bar>div{display:flex;flex-direction:column;gap:2px}
+.fd-plan-summary-bar strong{font-size:17px;font-weight:800;color:var(--fd-deep)}
+.fd-plan-summary-bar small{font-size:13px;color:#49564e}
+.fd-plan-checkout{display:flex;flex-direction:column;gap:14px}
+.fd-plan-checkout-box{padding:16px;border-radius:10px;background:#f4f8f4;border:1px solid #cfe0d2;display:flex;flex-direction:column;gap:4px}
+.fd-plan-checkout-box span{font-size:11.5px;color:#55635a;font-weight:600}
+.fd-plan-checkout-box strong{font-size:18px;font-weight:800;color:var(--fd-deep)}
+.fd-plan-checkout-box small{font-size:12.5px;color:#49564e}
+.fd-plan-checkout-price{margin-top:6px;font-size:22px;font-weight:800;color:var(--fd-green)}
+.fd-plan-checkout-wallet{padding:14px 16px;border-radius:10px;background:#fafbf8;border:1px solid var(--fd-line)}
+.fd-plan-checkout-wallet>div{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:#2e4035}
+.fd-plan-checkout-wallet strong{font-size:16px;color:#18291f}
+.fd-plan-checkout-actions{display:flex;flex-direction:column;gap:10px}
+.fd-plan-checkout-actions .fd-button{width:100%}

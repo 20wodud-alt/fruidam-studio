@@ -1,9 +1,87 @@
-.studio-app{--studio-service-height:124px;--studio-toolbar-height:64px}
-.studio-app>.studio-header{top:var(--studio-service-height);height:var(--studio-toolbar-height);min-height:var(--studio-toolbar-height);flex-shrink:0}
+.studio-app{--fd-green:#315b42;--fd-deep:#203f30;--studio-service-height:124px;--studio-toolbar-height:48px;font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#243b2e;background:#fff}
+.studio-app h1,.studio-app h2,.studio-app h3,.studio-app button,.studio-app input,.studio-app select,.studio-app textarea{font-family:inherit}
+
+/* 편집기 상단 바 */
+.studio-app>.studio-header{top:var(--studio-service-height);height:var(--studio-toolbar-height);min-height:var(--studio-toolbar-height);flex-shrink:0;background:#fafbf8;border-bottom:1px solid #e1e7df;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.studio-app>.studio-header .header-left{display:flex;align-items:center;gap:10px;min-width:0}
+.studio-app>.studio-header .header-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.studio-back-link{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid #dde4db;background:#fff;font-size:12.5px;font-weight:600;color:#2e4035;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.studio-back-link:hover{background:#edf4ed;border-color:#c6dccb;color:#315b42}
+.studio-app>.studio-header .header-project{font-size:14px;font-weight:750;color:#18291f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-app>.studio-header .save-indicator{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#edf4ed;color:#315b42;font-size:12px;font-weight:650;border:0;cursor:pointer}
+.studio-app>.studio-header .save-indicator.error{background:#fdf0ee;color:#b55443}
+.studio-app>.studio-header .fd-button.small{padding:7px 14px;border-radius:8px;font-size:12.5px;gap:6px;background:#315b42;border:1px solid #315b42;color:#fff!important}
+.studio-app>.studio-header .fd-button.small:hover{background:#203f30;border-color:#203f30}
+
+/* 스튜디오 홈 (목록) */
 .studio-workspace-title{font-size:13px;white-space:nowrap;color:#42644c;font-weight:600}
-.studio-app>.home-layout{min-height:calc(100dvh - var(--studio-service-height) - 110px)}
-.studio-app>.home-layout>.home-sidebar,.studio-app>.home-layout>.dashboard{padding-top:28px}
+.studio-app>.home-layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 115px);background:#fafbf8}
+.studio-app>.home-layout>.home-sidebar{background:#fff;border-right:1px solid #e1e7df;padding:26px 16px;display:flex;flex-direction:column;gap:6px;width:auto;position:static}
+.studio-app .studio-sidebar-title{margin:2px 8px 14px;font-size:19px;font-weight:800;color:#18291f;letter-spacing:-.4px;line-height:1.35}
+.studio-app>.home-layout>.home-sidebar>.fd-eyebrow{margin-left:8px;margin-bottom:4px}
+.studio-app>.home-layout>.home-sidebar nav{display:flex;flex-direction:column;gap:4px}
+.studio-app>.home-layout>.home-sidebar nav button{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:#3d4e43;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;box-shadow:none;transition:background .15s,color .15s}
+.studio-app>.home-layout>.home-sidebar nav button>span,.studio-app>.home-layout>.home-sidebar nav button>svg:last-child{margin-left:auto}
+.studio-app>.home-layout>.home-sidebar nav button:hover{background:#f2f6f0;color:#18291f}
+.studio-app>.home-layout>.home-sidebar nav button.active{background:#edf4ed;color:#315b42;font-weight:750;box-shadow:none}
+.studio-app>.home-layout>.home-sidebar nav button.active>span{color:#315b42;font-weight:750}
+.studio-app>.home-layout>.home-sidebar .sidebar-label{margin:16px 8px 4px;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#6d7871}
+.studio-app>.home-layout>.home-sidebar .sidebar-note{margin-top:6px;padding:18px 16px;border-radius:12px;background:#fafbf8;border:1px solid #e1e7df}
+.studio-app>.home-layout>.home-sidebar .sidebar-bottom button{border-radius:10px;padding:9px 12px;color:#3d4e43;font-size:12.5px;font-weight:600;transition:background .15s,color .15s}
+.studio-app>.home-layout>.home-sidebar .sidebar-bottom button:hover{background:#f2f6f0;color:#18291f}
+.studio-app>.home-layout>.dashboard{padding:32px 36px 64px;min-width:0;max-width:1240px;background:#fafbf8}
+
+/* 편집기 가독성 & 산지록 톤 다듬기 */
 .studio-app .editor-layout,.studio-app .outline-studio{height:calc(100dvh - var(--studio-service-height) - var(--studio-toolbar-height))}
+.studio-app .os-tool-rail{background:#fff;border-right:1px solid #e1e7df}
+.studio-app .os-tool-rail>button{color:#55635a;border-radius:8px;margin:2px 5px;padding:8px 4px;transition:background .15s,color .15s}
+.studio-app .os-tool-rail>button:hover{background:#f2f6f0;color:#18291f}
+.studio-app .os-tool-rail>button.selected{background:#edf4ed;color:#315b42;font-weight:700}
+.studio-app .os-pages{background:#fff;border-right:1px solid #e1e7df}
+.studio-app .os-back{color:#2e4035;font-weight:650}
+.studio-app .os-back:hover{background:#f2f6f0;color:#315b42}
+.studio-app .os-pages-heading{color:#49564e}
+.studio-app .os-pages-heading strong{color:#315b42;font-weight:750}
+.studio-app .os-pages-heading small{color:#6d7871}
+.studio-app .os-page-search{border-color:#dde2da}
+.studio-app .os-page-search>input{color:#27352c}
+.studio-app .os-page-search>input::placeholder{color:#8a948d}
+.studio-app .os-page-item{border-color:#e1e7df;transition:border-color .15s,background .15s}
+.studio-app .os-page-item:hover{border-color:#b8ccb9;background:#fafcf9}
+.studio-app .os-page-item.selected{border-color:#315b42;background:#f5f9f5;box-shadow:0 1px 4px rgba(49,91,66,.08)}
+.studio-app .os-page-copy>small{color:#6d7871}
+.studio-app .os-page-copy>strong{color:#18291f;font-weight:650}
+.studio-app .os-page-item.selected .os-page-copy>strong{color:#203f30}
+.studio-app .os-page-copy>span{color:#68746c}
+.studio-app .os-workspace{background:#f4f6f2}
+.studio-app .os-workspace-toolbar{border-bottom:1px solid #e1e7df;color:#49564e}
+.studio-app .os-stage-label{color:#27352c;font-weight:650}
+.studio-app .os-toolbar-caption{color:#68746c}
+.studio-app .os-workspace-toolbar>button{color:#49564e}
+.studio-app .os-workspace-toolbar>button:hover:not(:disabled){color:#18291f}
+.studio-app .os-image-create,.studio-app .os-review-top{border-color:#cfe0d2;background:#f4f8f4;color:#203f30;font-weight:650}
+.studio-app .os-image-create:hover:not(:disabled),.studio-app .os-review-top:hover{background:#e7f1e7;border-color:#9fc0a5}
+.studio-app .os-element-toolbar{color:#49564e;background:#fff;border-bottom:1px solid #ecefe9}
+.studio-app .os-inspector{border-left:1px solid #e1e7df}
+.studio-app .os-inspector-heading{color:#27352c;border-bottom-color:#ecefe9}
+.studio-app .os-inspector-heading>strong{color:#18291f;font-weight:700}
+.studio-app .os-inspector-heading>small{color:#68746c}
+.studio-app .os-inspector-tabs>button{color:#6d7871;font-weight:600}
+.studio-app .os-inspector-tabs>button.selected{color:#315b42;border-bottom-color:#315b42;font-weight:700}
+.studio-app .os-selected-context>p,.studio-app .os-property-title>strong,.studio-app .os-field{color:#2e4035}
+.studio-app .os-selected-context>span:nth-child(2),.studio-app .os-property-title>small,.studio-app .os-field small{color:#68746c}
+.studio-app .os-field>textarea,.studio-app .os-field>select{color:#18291f;border-color:#d5ddd3}
+.studio-app .os-voice-composer textarea{color:#18291f}
+.studio-app .os-voice-composer textarea::placeholder{color:#78837c;opacity:1}
+
+@media(max-width:960px){
+  .studio-app>.home-layout{grid-template-columns:1fr}
+  .studio-app>.home-layout>.home-sidebar{border-right:0;border-bottom:1px solid #e1e7df;padding:16px}
+  .studio-app>.home-layout>.home-sidebar nav{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .studio-app>.home-layout>.home-sidebar nav button{width:auto;padding:8px 12px}
+  .studio-app>.home-layout>.home-sidebar .sidebar-label,.studio-app>.home-layout>.home-sidebar .sidebar-note{display:none}
+  .studio-app>.home-layout>.dashboard{padding:22px 18px 48px}
+}
 @media(max-width:820px){.studio-app{--studio-service-height:102px}}
-@media(max-width:760px){.studio-app{--studio-toolbar-height:58px}.studio-app .outline-studio{height:auto;min-height:calc(100dvh - var(--studio-service-height) - var(--studio-toolbar-height))}}
+@media(max-width:760px){.studio-app{--studio-toolbar-height:46px}.studio-app .outline-studio{height:auto;min-height:calc(100dvh - var(--studio-service-height) - var(--studio-toolbar-height))}}
 @media(max-width:640px){.studio-app .home-sidebar{top:calc(var(--studio-service-height) + var(--studio-toolbar-height))}.studio-workspace-title{font-size:11px}.studio-app .header-project{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

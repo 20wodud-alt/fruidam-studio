@@ -1,10 +1,10 @@
 export type Role = "seller" | "supplier" | "admin";
 export type PlanId = "single" | "basic" | "season" | "team";
 export const plans = [
-  { id: "single" as const, name: "건별 결제", price: 9900, count: 1, description: "필요한 상품 하나부터", unit: "/ 건" },
-  { id: "basic" as const, name: "기본 구독", price: 39000, count: 5, description: "꾸준한 판매의 시작", unit: "/ 월" },
-  { id: "season" as const, name: "성수기 플랜", price: 79000, count: 10, description: "제철의 기회를 더 넓게", unit: "/ 월" },
-  { id: "team" as const, name: "단체 플랜", price: 199000, count: 25, description: "5명이 함께하는 판매", unit: "부터 / 월" },
+  { id: "single" as const, name: "건별 결제", price: 9900, count: 1, extraImagePrice: 650, description: "필요한 상품 하나부터", unit: "/ 건" },
+  { id: "basic" as const, name: "기본 구독", price: 39000, count: 5, extraImagePrice: 550, description: "꾸준한 판매의 시작", unit: "/ 월" },
+  { id: "season" as const, name: "성수기 플랜", price: 79000, count: 10, extraImagePrice: 450, description: "제철의 기회를 더 넓게", unit: "/ 월" },
+  { id: "team" as const, name: "단체 플랜", price: 199000, count: 25, extraImagePrice: 380, description: "5명이 함께하는 판매", unit: "부터 / 월" },
 ];
 export const won = (amount: number) => new Intl.NumberFormat("ko-KR").format(amount) + "원";
 export const supplyCategories = ["과일", "농산", "수산", "육류", "김치류", "선물세트"] as const;
@@ -34,6 +34,11 @@ export type ChannelIntegration = { channel: ChannelId; enabled: boolean; apiKey:
 export type CommerceState = { members: Member[]; products: SupplyProduct[]; orders: SupplyOrder[]; claims: Claim[]; notices: Notice[]; purchases: Purchase[]; imageUsage: Record<string, number>; downloads: Record<string, string[]>; projectProducts: Record<string, string>; productMappings?: ProductMapping[]; channelIntegrations?: Record<string, ChannelIntegration[]>; walletTransactions?: WalletTransaction[]; version: 1 };
 export const emptyCommerce = (): CommerceState => ({ version: 1, members: [], products: [], orders: [], claims: [], notices: [], purchases: [], imageUsage: {}, downloads: {}, projectProducts: {} });
 export function subscribed(member: Member, now = Date.now()) { return !!member.periodEnd && new Date(member.periodEnd).getTime() > now; }
+export function imageLimitForMember(member: Member | null | undefined, now = Date.now()) { return member?.role === "admin" ? Infinity : member && subscribed(member, now) && member.plan && member.plan !== "single" ? 5 : 3; }
+export function extraImagePriceForMember(member: Member | null | undefined, now = Date.now()) {
+  const planId = member && subscribed(member, now) && member.plan ? member.plan : "single";
+  return plans.find(p => p.id === planId)?.extraImagePrice ?? 650;
+}
 export function canOrder(member: Member, productId: string) { return subscribed(member) || member.unlocked.includes(productId); }
 export function publicMember(member: Member) { return { ...member }; }
 export const sampleProducts: SupplyProduct[] = [
