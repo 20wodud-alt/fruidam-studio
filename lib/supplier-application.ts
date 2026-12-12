@@ -19,5 +19,12 @@ export function validateSupplierApplication(value:unknown):SupplierApplication{
   if(businessNumber&&!/^\d{3}-?\d{2}-?\d{5}$/.test(businessNumber))throw new CommerceError("사업자등록번호는 숫자 10자리로 입력해주세요.");
   if(orderEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(orderEmail))throw new CommerceError("발주 이메일 형식을 확인해주세요.");
   if(settlementEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settlementEmail))throw new CommerceError("정산 이메일 형식을 확인해주세요.");
-  return {businessType:businessType as SupplierApplication["businessType"],representative:field("representative","대표자명",60),phone,address:field("address","주소",300),businessNumber,mainProducts:field("mainProducts","주요 취급 과일",300),introduction:field("introduction","농가·업체 소개",2000),brandName:field("brandName","브랜드명",60),businessCategory:field("businessCategory","업태/종목",100),tel,fax,orderEmail,settlementEmail};
+  const openingDate=field("openingDate","개업일자",20);
+  const zipCode=field("zipCode","우편번호",10);
+  const detailAddress=field("detailAddress","상세주소",200);
+  const referralCode=field("referralCode","추천 코드",40);
+  const referralSource=field("referralSource","유입 경로",40);
+  const businessVerified=input.businessVerified===true||input.businessVerified==="true";
+  const marketingAgreed=input.marketingAgreed===true||input.marketingAgreed==="true";
+  return {businessType:businessType as SupplierApplication["businessType"],representative:field("representative","대표자명",60),phone,address:field("address","주소",300),businessNumber,mainProducts:field("mainProducts","주요 취급 과일",300),introduction:field("introduction","농가·업체 소개",2000),brandName:field("brandName","브랜드명",60),businessCategory:field("businessCategory","업태/종목",100),tel,fax,orderEmail,settlementEmail,openingDate,zipCode,detailAddress,businessVerified,referralCode,referralSource,marketingAgreed};
 }

@@ -2,7 +2,7 @@
 import { supplierBusinessTypes, type Member, type SupplierApplication } from "@/lib/commerce";
 import { LoaderCircle, Save } from "lucide-react";
 
-const fields=["businessType","representative","brandName","businessCategory","phone","tel","fax","orderEmail","settlementEmail","address","businessNumber","mainProducts","introduction"] as const;
+const fields=["businessType","representative","brandName","businessCategory","phone","tel","fax","orderEmail","settlementEmail","address","businessNumber","mainProducts","introduction","openingDate","zipCode","detailAddress","businessVerified","referralCode","referralSource","marketingAgreed"] as const;
 export function readSupplierApplication(form:FormData){return Object.fromEntries(fields.map(key=>[key,String(form.get(key)||"")]));}
 
 export function SupplierApplicationFields({value}:{value?:SupplierApplication}){

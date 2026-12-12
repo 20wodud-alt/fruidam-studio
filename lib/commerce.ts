@@ -12,7 +12,7 @@ export function normalizeSupplyCategory(category: string) {
   return ["사과·배", "감귤·만감류", "포도·기타"].includes(category) ? "과일" : category;
 }
 export const supplierBusinessTypes={farm:"농가",store:"직매장",distributor:"유통업체",other:"기타"};
-export type SupplierApplication={businessType:keyof typeof supplierBusinessTypes|"";representative:string;phone:string;address:string;businessNumber:string;mainProducts:string;introduction:string;brandName?:string;businessCategory?:string;tel?:string;fax?:string;orderEmail?:string;settlementEmail?:string;updatedAt?:string};
+export type SupplierApplication={businessType:keyof typeof supplierBusinessTypes|"";representative:string;phone:string;address:string;businessNumber:string;mainProducts:string;introduction:string;brandName?:string;businessCategory?:string;tel?:string;fax?:string;orderEmail?:string;settlementEmail?:string;openingDate?:string;zipCode?:string;detailAddress?:string;businessVerified?:boolean;referralCode?:string;referralSource?:string;marketingAgreed?:boolean;updatedAt?:string};
 export type Member = { id: string; email: string; name: string; role: Role; createdAt: string; approved: boolean; commission: number; plan?: PlanId; credits: number; periodEnd?: string; unlocked: string[]; projects: string[]; trialProject?: string; teamId?: string; awaitingSignup?:boolean; supplierApplication?:SupplierApplication; depositBalance?: number; pointBalance?: number };
 export type WalletKind = "deposit" | "point";
 export type WalletActionKind = "charge" | "use" | "refund" | "reward" | "charge_request" | "refund_request";
