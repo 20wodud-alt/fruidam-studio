@@ -34,7 +34,7 @@ export function generateSections(product: Product): Section[] {
   const feature = (index: number) => lines[index] || "이 부분에 소개할 상품의 특징을 추가해주세요.";
   const specs: Omit<Section, "id" | "visible">[] = [
     { kind: "hero", kicker: "히어로", title: product.name, body: lines[0] || `${product.name}, 지금 가장 신선한 구성으로 만나보세요.`, image: product.images[0] || "" },
-    { kind: "story", kicker: "컨셉", title: "엄선된 품질의 한 입,\n산지의 신선함 그대로", body: `겉만 보고 고르기 어려웠던 과일.\n${feature(0)}`, image: photo(1) },
+    { kind: "story", kicker: "컨셉", title: "엄선된 품질의 한 입,\n산지의 신선함 그대로", body: ["겉만 보고 골랐다가 마른 속살에 아쉬우셨나요.", feature(0) !== "이 부분에 소개할 상품의 특징을 추가해주세요." ? feature(0) : `${product.name} 본연의 진한 과즙만 담았습니다.`, "산지 직송으로 수확 직후의 신선함을 그대로 전합니다.", "크기·표면·선별 기준을 꼼꼼히 확인해 담아냅니다."].join("\n"), image: photo(1) },
     { kind: "benefits", kicker: "고객 후기", title: "실제 구매로 이어지는\n만족 포인트 확인", body: lines.slice(0, 4).join("\n") || "상품의 주요 특징을 입력해주세요.", image: "" },
     { kind: "detail", kicker: "품질", title: "아삭한 과육과\n입안 가득 풍부한 과즙", body: feature(0), image: photo(0) },
     { kind: "detail", kicker: "비교", title: "일반 유통 과일과\n선별 기준이 다릅니다", body: `${feature(1)}\n산지 직송의 신선함으로 차이를 직접 확인해보세요.`, image: photo(1) },

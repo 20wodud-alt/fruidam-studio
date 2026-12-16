@@ -34,7 +34,7 @@ export function writeLocalCopy(product: Product, sections: Section[]): Section[]
     let title = section.title, body = section.body;
     if (section.kind === "hero") { title = name; body = food ? `망설임 없이 고르는 산지의 정성,\n${feature(0)}` : `기준이 분명한 선택,\n${feature(0)}`; }
     else if (section.kind === "detail") { title = details[detailIndex % details.length]; body = `${feature(detailIndex)}\n${detailIndex % 2 ? "상품의 세부 모습은 사진으로, 구성은 옵션으로 확인해보세요." : "나에게 중요한 기준과 잘 맞는지, 천천히 살펴보세요."}`; detailIndex++; }
-    else if (section.kind === "story") { title = stories[storyIndex % stories.length]; body = `${feature(storyIndex)}\n${food ? "매일 즐기는 자리부터 소중한 순간까지, 취향에 맞는 구성을 선택하세요." : "가까이 두는 상품인 만큼, 나만의 기준으로 꼼꼼하게 선택하세요."}`; storyIndex++; }
+    else if (section.kind === "story") { title = stories[storyIndex % stories.length]; body = food ? ["겉만 보고 골랐다가 마른 속살에 아쉬우셨나요.", features[storyIndex] || `${name} 본연의 진한 과즙만 담았습니다.`, "산지 직송으로 수확 직후의 신선함을 그대로 전합니다.", "크기·표면·선별 기준을 꼼꼼히 확인해 담아냅니다."].join("\n") : [feature(storyIndex), "불필요한 유통 단계를 줄여 합리적인 구성을 전합니다.", "사진과 옵션을 통해 실제 구성을 투명하게 확인하세요.", "받아보시는 순간까지 꼼꼼히 검수해 보내드립니다."].join("\n"); storyIndex++; }
     else if (section.kind === "shipping") { title = "상처 없이 도착하도록,\n포장부터 꼼꼼하게"; body = food ? "신선식품은 이동 중 충격 관리가 핵심입니다.\n완충재를 더해 안전하게 발송하며, 수령 직후 상태 확인을 권장합니다." : "파손과 오염을 줄이는 안전 포장으로 출고됩니다.\n수령 후 구성품과 상태를 먼저 확인해주세요."; }
     else if (section.kind === "benefits") {
       title = benefitIndex++ ? "장바구니 담기 전,\n핵심 4가지를 확인하세요" : "망설임 없이 고르는\n네 가지 매력 포인트";
