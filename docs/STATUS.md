@@ -1,4 +1,50 @@
-# 열매담 현재 진행 상황
+# 산지록 (구 열매담) 현재 진행 상황
+
+최신 업데이트: 2026-12-16 (한국 시간).
+
+## 다른 컴퓨터에서 바로 이어서 실행하는 방법
+
+1. 저장소 클론 또는 최신 코드 받기:
+   - `git clone https://github.com/20wodud-alt/fruidam-studio.git` (이미 있으면 `git pull`)
+   - 브랜치 체크아웃: `git checkout codex/fruidam-seller-platform`
+2. 패키지 설치 및 개발 서버 실행 (`fruidam-studio` 폴더 안):
+   - `npm install`
+   - `npm run dev` (http://localhost:3000)
+3. **`.env.local` 파일 복원 (Git에 포함되지 않는 비밀키)**:
+   - 다른 PC에는 보안상 `.env.local`이 올라가지 않으므로, 기존 PC의 `fruidam-studio/.env.local`을 복사해 동일 경로에 넣어야 합니다.
+   - 포함된 주요 키 목록:
+     - `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FRUIDAM_STORAGE`, `FRUIDAM_ASSET_STORAGE`, `FRUIDAM_SETTINGS_STORAGE`
+     - `FRUIDAM_OWNER_EMAIL`, `FRUIDAM_ADMIN_NOTIFICATION_EMAIL`
+     - `NCP_API_KEY_ID`, `NCP_API_KEY`, `KAMIS_CERT_ID`, `KAMIS_API_KEY`
+     - `NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` (현재 테스트 키 연결됨)
+     - *(선택 추가 시)* `DATA_GO_KR_SERVICE_KEY` (국세청 사업자 진위확인 실시간 API용)
+
+## 2026-12-10 ~ 2026-12-12 완료 작업 요약 (`e520698` 기준)
+
+1. **마이페이지 거래명세서 탭 추가 (`179f84e`, `/mypage?tab=statements`)**
+   - `components/mypage-statements.tsx`: 일자별/발주별 조회, 기간 필터, `기간 합산 엑셀`(`exceljs`), `선택 PDF 받기`(인쇄용 미리보기 모달)
+   - 공급자 정보(`스마트미샵`, `320-26-01752`, `김재영`, `경기도 김포시 풍무1로 65-1, 풍무씨티프라자 2층 202호`), 비과세 품목 기준, `취소 요청`까지 포함
+2. **메뉴 역할 정리 · 사업자 푸터 · 법적 문서 (`bc265a4`)**
+   - `ServiceHeader`: `산지록 이야기` 추가, 상단 `운영 관리` 제거(공통 하단 푸터로 이동)
+   - `ServiceFooter` (`components/service-footer.tsx`): 전 페이지 공통 하단 사업자 정보 푸터(`스마트미샵 | 김재영 | 320-26-01752 | 제 2024-경기김포-8663 호 | 010-4137-0010 | 2024wodud@naver.com | 통신판매중개자 고지`)
+   - `/terms`(이용약관 16조+부칙) 및 `/privacy`(개인정보처리방침 11조) 신규 작성
+   - `운영 관리`(`/admin`): `상품 관리`, `공급처 입점 관리`, `셀러 회원 승인`, `AI 연결 설정`으로 정리
+   - `마이페이지`(`/mypage`): `주문·발주 내역` 삭제, 운영자 및 유료 구독 셀러에게 공급자 관련(`대시보드`, `주문·배송 관리`, `문제 접수`, `정산 내역`) 탭 제공(유료 셀러는 조회 전용)
+   - `주문관리`: 중복 `나의 주문·배송 관리` 메뉴 삭제
+3. **스튜디오 레이아웃 통일 · 요금제 · 토스페이먼츠 연동 (`419bed7`)**
+   - `/studio`: 좌측 사이드바 호버/선택 색상·서체·레이아웃을 포털 페이지와 통일, `Gemini 키 등록됨` 설정을 `운영 관리 > AI 연결 설정`으로 이동, 6개 점 아이콘(`GripVertical`) 제거 및 여백 보완, 상단 편집 바 `다운로드` 버튼 복구
+   - `판매 인사이트`: `상품 보기` 버튼 한 줄 고정
+   - 요금제(`/pricing`): 카드 호버/클릭 선택, 건당 단가/절약률 표시, 버튼 문구 `시작하기` 통일 및 클릭 시 결제 모달(예치금 즉시 결제 + 토스페이먼츠 카드/가상계좌) 연결
+   - AI 이미지 생성 한도: 기본 구독 이상 건당 **5회**로 확대, 생성 실패 시 횟수 미차감, 초과 생성 시 요금제별 단가(건별 650원 · 기본 550원 · 성수기 450원 · 단체 380원) 예치금 자동 차감
+   - 토스페이먼츠: `prepare`, `confirm`, `cancel`, `webhook` API 및 `/payments/toss/success`, `/payments/toss/fail` 페이지 구현 (테스트 키 `.env.local` 연결 완료)
+   - 마이페이지 예치금 금액 입력 1,000원 단위 쉼표 표시
+4. **로그인/회원가입 개선 (`e520698`)**
+   - `/login`: 중앙 카드형 UI로 개편, 회원가입 시 `비밀번호 확인` 추가, 중복 `이름 또는 업체명` 정리(`사업자 정보 > 업체명 *`으로 통합)
+   - `components/signup-business-fields.tsx`: 사업자등록증 첨부, `사업자 진위확인` API(`/api/business/verify`, 10자리 체크섬 + 국세청 `DATA_GO_KR_SERVICE_KEY` 지원), 다음 무료 우편번호 주소검색, 무료 이메일 인증(발주/정산 이메일 분리), 추천 코드, 유입경로, 필수/선택 약관 동의 구현
+
+---
+
+## 이전 기록 (2026-11-10 기준)
 
 저장 기준일: 2026-11-10 (한국 시간). 배포·계정 상태는 아래에 적힌 마지막 확인 시점 기준이다. 입점 관리 검증에서는 임시 계정만 사용했고 실제 농가 정보를 변경하지 않았다.
 
