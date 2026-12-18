@@ -1,13 +1,57 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyRound, LoaderCircle, Search, TrendingUp } from "lucide-react";
 
 type TrendPoint = { period: string; ratio: number };
 type TrendResult = { title: string; keywords: string[]; data: TrendPoint[] };
+type MarketItem = {
+  id?: string;
+  name: string;
+  variety?: string;
+  volumeDirection?: "up" | "down";
+  volumeChangePct?: number;
+  priceChangePct?: number;
+};
 
 const COLORS = ["#2f6b47", "#e06c1f", "#3b75b0", "#a64d79", "#6a5acd"];
-const POPULAR_FRUITS = ["사과", "감홍사과", "부사사과", "귤", "샤인머스캣", "한라봉", "딸기", "배", "대봉감", "복숭아", "토마토", "사과10kg"];
+const FALLBACK_FRUITS = ["사과", "감홍사과", "부사사과", "귤", "샤인머스캣", "한라봉", "딸기", "배", "대봉감", "복숭아", "토마토", "사과10kg"];
+
+function currentKstMonth() {
+  const m = Number(new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: "Asia/Seoul" }).format(new Date()));
+  return Number.isFinite(m) && m >= 1 && m <= 12 ? m : new Date().getMonth() + 1;
+}
+
+function seasonalFruitsForMonth(month: number): string[] {
+  if (month === 12 || month <= 2) return ["감귤", "딸기", "한라봉", "레드향", "천혜향", "사과", "부사사과", "배", "토마토", "대봉감", "샤인머스캣", "황금향"];
+  if (month <= 5) return ["딸기", "참외", "토마토", "방울토마토", "한라봉", "천혜향", "오렌지", "수박", "블루베리", "사과", "멜론", "키위"];
+  if (month <= 8) return ["수박", "복숭아", "자두", "포도", "샤인머스캣", "참외", "멜론", "블루베리", "토마토", "망고", "사과", "배"];
+  return ["사과", "감홍사과", "부사사과", "샤인머스캣", "배", "단감", "대봉감", "귤", "포도", "무화과", "토마토", "석류"];
+}
+
+function buildDynamicKeywords(items: MarketItem[], month: number): string[] {
+  const fruitItems = items
+    .filter(item => item.id?.startsWith("kamis-400-") || /사과|배|감귤|귤|만감|한라봉|레드향|천혜향|황금향|딸기|포도|샤인머스캣|복숭아|수박|참외|토마토|감|단감|대봉|멜론|자두|키위|블루베리|오렌지/.test(item.name))
+    .sort((a, b) => {
+      const aScore = (a.volumeDirection === "up" ? 100 : 0) + (a.volumeChangePct || 0);
+      const bScore = (b.volumeDirection === "up" ? 100 : 0) + (b.volumeChangePct || 0);
+      return bScore - aScore;
+    });
+
+  const marketTerms: string[] = [];
+  for (const item of fruitItems) {
+    const base = item.name.replace(/\([^)]*\)/g, "").trim();
+    if (base && !marketTerms.includes(base)) marketTerms.push(base);
+    const variety = (item.variety || "").replace(/\([^)]*\)/g, "").trim();
+    if (variety && variety !== "일반" && variety !== "전체" && variety.length <= 10) {
+      const combined = variety.includes(base) ? variety : `${variety}${base.length <= 2 ? base : ""}`;
+      if (!marketTerms.includes(combined)) marketTerms.push(combined);
+    }
+  }
+
+  const merged = [...marketTerms, ...seasonalFruitsForMonth(month), ...FALLBACK_FRUITS];
+  return [...new Set(merged.filter(Boolean))].slice(0, 12);
+}
 
 function formatDateOffset(daysAgo: number) {
   return new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
@@ -24,6 +68,25 @@ export function KeywordTrendPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   const [showKeyBox, setShowKeyBox] = useState(false);
   const [clientId, setClientId] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("sanjirok-naver-id") || "" : ""));
   const [clientSecret, setClientSecret] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("sanjirok-naver-secret") || "" : ""));
+  const [month] = useState(() => currentKstMonth());
+  const [recommendedFruits, setRecommendedFruits] = useState<string[]>(() => seasonalFruitsForMonth(currentKstMonth()));
+  const [marketSynced, setMarketSynced] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/market-trends", { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : null))
+      .then((json: { sourceMode?: string; items?: MarketItem[] } | null) => {
+        if (!active || !json?.items?.length) return;
+        const dynamicList = buildDynamicKeywords(json.items, month);
+        if (dynamicList.length) {
+          setRecommendedFruits(dynamicList);
+          setMarketSynced(json.sourceMode === "kamis");
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [month]);
 
   function selectRange(next: "1y" | "2y" | "3y" | "custom") {
     setRange(next);
@@ -194,9 +257,13 @@ export function KeywordTrendPanel({ isAdmin = false }: { isAdmin?: boolean }) {
 
         <aside style={{ background: "#fff", border: "1px solid #e4e7e2", borderRadius: 16, padding: 18, display: "grid", gap: 12 }}>
           <strong style={{ fontSize: 15 }}>과일 추천 검색어</strong>
-          <small style={{ color: "#777" }}>클릭하면 비교 키워드에 추가됩니다.</small>
+          <small style={{ color: "#777", lineHeight: 1.5 }}>
+            {marketSynced ? `KAMIS 시장 동향 · ${month}월 제철 반영` : `${month}월 제철 기준 추천`}
+            <br />
+            클릭하면 비교 키워드에 추가됩니다.
+          </small>
           <div style={{ display: "grid", gap: 6 }}>
-            {POPULAR_FRUITS.map((kw, idx) => (
+            {recommendedFruits.map((kw, idx) => (
               <button key={kw} type="button" onClick={() => addKeywordChip(kw)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 10px", borderRadius: 8, border: "1px solid #eef1ec", background: "#fafbf9", cursor: "pointer", fontSize: 13, textAlign: "left" }}>
                 <span><b style={{ color: "#2f6b47", marginRight: 8 }}>{idx + 1}</b>{kw}</span>
                 <span style={{ color: "#888", fontSize: 12 }}>+ 추가</span>
