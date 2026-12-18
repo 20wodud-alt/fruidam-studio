@@ -1,6 +1,6 @@
 # 산지록 (구 열매담) 현재 진행 상황
 
-최신 업데이트: 2026-12-16 (한국 시간).
+최신 업데이트: 2026-12-18 (한국 시간).
 
 ## 다른 컴퓨터에서 바로 이어서 실행하는 방법
 
@@ -44,6 +44,12 @@
 5. **2단 헤더 검색바 및 스튜디오 상세페이지 개선 (2026-12-16)**
    - `ServiceHeader`: 쿠팡 스타일 2단 헤더(1단: 로고 · 카테고리 검색바 · 마이페이지/장바구니, 2단: 텍스트 주 메뉴) 적용 및 `/catalog` 검색 파라미터 연동
    - 스튜디오(`/studio`): `과일 구성 다듬기` 전체 재구성 버튼 제거, `컨셉(story)` 섹션 4줄 체크 목록 생성(AI·기본 카피·기존 작업 보완) 및 더블클릭 인라인 텍스트 수정 지원
+6. **음성 검색 · 메인 쇼케이스 · 카탈로그/헤더 개편 (2026-12-18)**
+   - 하이브리드 음성 검색(`components/service-header.tsx`, `app/api/voice-search/route.ts`): 브라우저 Web Speech API(`ko-KR`) 1차 인식 + 미지원/오류 시 `MediaRecorder` → Gemini API 키워드 추출 폴백
+   - 스튜디오 AI 렌더링 효과(`app/editor-contrast.css`): `.canvas-selection.is-busy` 및 `.os-voice-composer.is-busy`에 오로라 스캔 + 프리즘 회전 테두리 적용
+   - 메인 페이지(`components/home-showcase.tsx`, `components/commerce-app.tsx`): 상단 3장 피크 자동 슬라이드 배너 + 하단 산지록 스타일 `오늘의 산지 발견` 섹션 추가
+   - 공급상품(`/catalog`): 통합 `전체` 리셋 버튼 + 큐레이션 밑줄 탭(`관심상품 · 지금 제철 · 인기 발주 · 당도 특급 · 신규 입고`) + `38px` 품목 칩/검색창 통일, 카드 하트 찜(`localStorage`), 하단 `주문마감` 바, 당도 등급별 별 아이콘(`특급` 4개~`하` 1개, 테두리 포함) 적용
+   - 상단/푸터 메뉴 정리(`components/service-header.tsx`, `components/service-footer.tsx`): 주문관리 드롭다운에서 `발주 예정 목록` 제거, `알림` 버튼을 최상단 바 우측으로 이동, `공급처 입점` → `판매자 입점` 변경 및 최상단 바 우측 추가
 
 ---
 

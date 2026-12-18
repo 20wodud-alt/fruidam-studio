@@ -39,17 +39,94 @@
   border: 2px solid transparent;
   background:
     linear-gradient(#ffffff, #ffffff) padding-box,
-    conic-gradient(from var(--ai-ring-angle), #dce4dd 0deg, #dce4dd 230deg, #6f9d79 295deg, #426c4c 335deg, #dce4dd 360deg) border-box;
-  animation: aiRingSpin 1.4s linear infinite;
-  box-shadow: 0 0 14px rgba(66, 108, 76, 0.16);
+    conic-gradient(
+      from var(--ai-ring-angle),
+      rgba(111, 157, 121, 0.25) 0deg,
+      #6f9d79 90deg,
+      #a7f3d0 155deg,
+      #c4b5fd 220deg,
+      #7dd3fc 280deg,
+      #426c4c 330deg,
+      rgba(111, 157, 121, 0.25) 360deg
+    ) border-box;
+  animation:
+    aiRingSpin 2.4s linear infinite,
+    aiAuroraPulse 2.2s ease-in-out infinite;
+}
+@keyframes aiAuroraScan {
+  0% { background-position: 180% 0, 0% 50%; }
+  100% { background-position: -80% 0, 100% 50%; }
+}
+@keyframes aiAuroraPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 14px rgba(111, 157, 121, 0.24),
+      0 0 28px rgba(139, 92, 246, 0.14);
+  }
+  50% {
+    box-shadow:
+      0 0 22px rgba(111, 157, 121, 0.38),
+      0 0 40px rgba(56, 189, 248, 0.22);
+  }
 }
 .outline-studio .canvas-selection.is-busy {
-  border: 2.5px solid transparent;
-  background:
-    linear-gradient(transparent, transparent) padding-box,
-    conic-gradient(from var(--ai-ring-angle), #dce4dd 0deg, #dce4dd 230deg, #6f9d79 295deg, #426c4c 335deg, #dce4dd 360deg) border-box;
-  animation: aiRingSpin 1.3s linear infinite;
-  box-shadow: 0 0 14px rgba(66, 108, 76, 0.22);
+  border-color: transparent;
+  border-radius: 6px;
+  animation: aiAuroraPulse 2.2s ease-in-out infinite;
+}
+.outline-studio .canvas-selection.is-busy::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      110deg,
+      transparent 22%,
+      rgba(167, 243, 208, 0.22) 42%,
+      rgba(196, 181, 253, 0.28) 50%,
+      rgba(255, 255, 255, 0.42) 54%,
+      rgba(125, 211, 252, 0.22) 60%,
+      transparent 78%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(66, 108, 76, 0.08),
+      rgba(139, 92, 246, 0.06),
+      rgba(56, 189, 248, 0.07)
+    );
+  background-size: 240% 100%, 200% 200%;
+  animation: aiAuroraScan 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  backdrop-filter: saturate(112%);
+}
+.outline-studio .canvas-selection.is-busy::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: 7px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--ai-ring-angle),
+    rgba(111, 157, 121, 0.25) 0deg,
+    #6f9d79 90deg,
+    #a7f3d0 155deg,
+    #c4b5fd 220deg,
+    #7dd3fc 280deg,
+    #426c4c 330deg,
+    rgba(111, 157, 121, 0.25) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: aiRingSpin 2.4s linear infinite;
+}
+.outline-studio .canvas-selection.is-busy button {
+  z-index: 2;
+  border-color: #6f9d79;
+  box-shadow: 0 0 6px rgba(167, 243, 208, 0.65);
 }
 .outline-studio .voice-wave i {background: var(--editor-accent)}
 .outline-studio input[type="range"],.outline-studio input[type="checkbox"] {

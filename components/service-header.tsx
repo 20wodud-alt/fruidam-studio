@@ -1,11 +1,27 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type MouseEventHandler } from "react";
-import { Bell, ChevronDown, Menu, Search, ShoppingBag, User } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEventHandler } from "react";
+import { Bell, ChevronDown, Menu, Mic, Search, ShoppingBag, User } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { onCartChange, readCart } from "@/lib/cart-store";
 import { supplyCategories, type Member } from "@/lib/commerce";
 import "@/app/commerce.css";
+
+type SpeechRecognitionInstance = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognitionInstance;
+  webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+};
 
 export function ServiceHeader({
   active,
@@ -35,12 +51,39 @@ export function ServiceHeader({
     if (typeof window === "undefined") return "";
     return new URLSearchParams(window.location.search).get("q") || "";
   });
+  const [voiceMode, setVoiceMode] = useState<"idle" | "speech" | "recording" | "processing">("idle");
+  const [voiceNotice, setVoiceNotice] = useState("");
+
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recordTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const sync = () => setCartCount(readCart().length);
     sync();
     return onCartChange(sync);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+      if (recordTimerRef.current) window.clearTimeout(recordTimerRef.current);
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+      }
+      streamRef.current?.getTracks().forEach(t => t.stop());
+    };
+  }, []);
+
+  function navigateToCatalog(queryText: string, cat = searchCategory) {
+    const params = new URLSearchParams();
+    if (cat && cat !== "전체") params.set("category", cat);
+    const trimmed = queryText.trim();
+    if (trimmed) params.set("q", trimmed);
+    const qs = params.toString();
+    window.location.assign(qs ? `/catalog?${qs}` : "/catalog");
+  }
 
   async function logout() {
     if (signingOut) return;
@@ -66,17 +109,156 @@ export function ServiceHeader({
 
   function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (searchCategory && searchCategory !== "전체") {
-      params.set("category", searchCategory);
-    }
-    const trimmed = searchQuery.trim();
-    if (trimmed) {
-      params.set("q", trimmed);
-    }
-    const qs = params.toString();
-    window.location.assign(qs ? `/catalog?${qs}` : "/catalog");
+    navigateToCatalog(searchQuery);
   }
+
+  function stopVoiceSession() {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    if (recordTimerRef.current) {
+      window.clearTimeout(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    } else {
+      streamRef.current?.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+      setVoiceMode("idle");
+    }
+  }
+
+  async function startGeminiAudioFallback() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceNotice("이 브라우저에서는 마이크 음성 검색을 지원하지 않습니다.");
+      setVoiceMode("idle");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const chunks: BlobPart[] = [];
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      setVoiceMode("recording");
+      setVoiceNotice("");
+
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
+        recorderRef.current = null;
+        if (!chunks.length) {
+          setVoiceMode("idle");
+          return;
+        }
+        setVoiceMode("processing");
+        try {
+          const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+          const form = new FormData();
+          form.append("audio", blob, "voice.webm");
+          const res = await fetch("/api/voice-search", { method: "POST", body: form });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "음성을 인식하지 못했습니다.");
+          const recognized = String(data.text || "").trim();
+          if (!recognized) {
+            setVoiceNotice("음성을 알아듣지 못했습니다. 다시 말씀해 주세요.");
+            setVoiceMode("idle");
+            return;
+          }
+          setSearchQuery(recognized);
+          setVoiceMode("idle");
+          navigateToCatalog(recognized);
+        } catch (err) {
+          setVoiceNotice(
+            err instanceof Error ? err.message : "AI 음성 검색 중 오류가 발생했습니다."
+          );
+          setVoiceMode("idle");
+        }
+      };
+
+      recorder.start();
+      recordTimerRef.current = window.setTimeout(() => {
+        if (recorder.state !== "inactive") recorder.stop();
+      }, 5000);
+    } catch {
+      setVoiceNotice("마이크 권한을 허용해 주세요.");
+      setVoiceMode("idle");
+    }
+  }
+
+  function toggleVoiceSearch() {
+    setVoiceNotice("");
+    if (voiceMode !== "idle") {
+      stopVoiceSession();
+      return;
+    }
+
+    const w = window as SpeechWindow;
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      void startGeminiAudioFallback();
+      return;
+    }
+
+    const recognition = new SR();
+    recognition.lang = "ko-KR";
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognitionRef.current = recognition;
+    setVoiceMode("speech");
+
+    let resolvedFinal = false;
+
+    recognition.onresult = event => {
+      let transcript = "";
+      let isFinal = false;
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+        if (event.results[i].isFinal) isFinal = true;
+      }
+      const clean = transcript.trim();
+      if (clean) setSearchQuery(clean);
+      if (isFinal && clean) {
+        resolvedFinal = true;
+        recognition.stop();
+        setVoiceMode("idle");
+        navigateToCatalog(clean);
+      }
+    };
+
+    recognition.onerror = event => {
+      recognitionRef.current = null;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setVoiceNotice("마이크 권한을 허용해 주세요.");
+        setVoiceMode("idle");
+        return;
+      }
+      if (event.error === "network" || event.error === "audio-capture" || event.error === "no-speech") {
+        void startGeminiAudioFallback();
+        return;
+      }
+      setVoiceMode("idle");
+    };
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      if (!resolvedFinal) {
+        setVoiceMode(prev => (prev === "speech" ? "idle" : prev));
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      void startGeminiAudioFallback();
+    }
+  }
+
+  const listening = voiceMode === "speech" || voiceMode === "recording";
 
   return (
     <div className="fd-app fd-service-shell">
@@ -85,6 +267,21 @@ export function ServiceHeader({
           산지의 좋은 과일과, 판매의 첫 시작을 잇습니다.<span>SANJIROK · GROW TOGETHER</span>
         </div>
         <div className="fd-top-account" role="group" aria-label="로그인 계정">
+          {member && onNotices && (
+            <>
+              <button
+                type="button"
+                className="fd-top-notice-btn"
+                aria-label="알림 열기"
+                onClick={onNotices}
+              >
+                <Bell size={13} />
+                <span>알림</span>
+                {unread && <em className="fd-top-notice-dot" aria-label="읽지 않은 알림" />}
+              </button>
+              <i aria-hidden="true" />
+            </>
+          )}
           {member ? (
             <>
               <strong title={member.name === "열매담" ? "산지록" : member.name}>
@@ -100,6 +297,10 @@ export function ServiceHeader({
               로그인
             </a>
           )}
+          <i aria-hidden="true" />
+          <a href="/supplier" onClick={onNavigate}>
+            판매자 입점
+          </a>
         </div>
       </div>
 
@@ -113,47 +314,59 @@ export function ServiceHeader({
         <div className="fd-header-top">
           <BrandLogo onClick={onNavigate} />
 
-          <form className="fd-header-search" onSubmit={handleSearch} role="search">
-            <select
-              aria-label="상품 카테고리"
-              value={searchCategory}
-              onChange={e => setSearchCategory(e.target.value)}
-            >
-              <option value="전체">전체</option>
-              {supplyCategories.map(cat => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            <input
-              type="search"
-              placeholder="찾고 싶은 상품을 검색해보세요!"
-              aria-label="공급상품 검색"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-            />
-            <button type="submit" aria-label="검색">
-              <Search size={18} />
-            </button>
-          </form>
-
-          <div className="fd-header-actions">
-            {member && onNotices && (
+          <div className="fd-header-search-wrap">
+            <form className="fd-header-search" onSubmit={handleSearch} role="search">
+              <select
+                aria-label="상품 카테고리"
+                value={searchCategory}
+                onChange={e => setSearchCategory(e.target.value)}
+              >
+                <option value="전체">전체</option>
+                {supplyCategories.map(cat => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="search"
+                placeholder={
+                  voiceMode === "recording"
+                    ? "말씀해 주세요... (다시 누르면 검색)"
+                    : voiceMode === "speech"
+                    ? "듣고 있습니다..."
+                    : voiceMode === "processing"
+                    ? "AI가 음성을 인식하고 있습니다..."
+                    : "찾고 싶은 상품을 검색해보세요!"
+                }
+                aria-label="공급상품 검색"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+              />
               <button
                 type="button"
-                aria-label="알림 열기"
-                className="fd-header-action-tile"
-                onClick={onNotices}
+                className={`fd-mic-btn ${listening ? "listening" : ""} ${
+                  voiceMode === "processing" ? "processing" : ""
+                }`}
+                aria-label="음성으로 상품 검색"
+                aria-pressed={listening}
+                title={listening ? "음성 인식 중 (클릭 시 종료)" : "음성 검색 (Web + AI)"}
+                onClick={toggleVoiceSearch}
               >
-                <span className="fd-tile-icon">
-                  <Bell size={20} />
-                  {unread && <i />}
-                </span>
-                <span>알림</span>
+                <Mic size={17} />
               </button>
+              <button type="submit" aria-label="검색">
+                <Search size={18} />
+              </button>
+            </form>
+            {voiceNotice && (
+              <div className="fd-voice-notice" role="status">
+                {voiceNotice}
+              </div>
             )}
+          </div>
 
+          <div className="fd-header-actions">
             {member ? (
               <a className="fd-header-action-tile" href="/mypage" onClick={onNavigate}>
                 <span className="fd-tile-icon">
@@ -232,9 +445,6 @@ export function ServiceHeader({
               <div className={`fd-nav-dropdown ${openMenu === "orders" ? "open" : ""}`}>
                 <a href="/orders/input" onClick={onNavigate}>
                   주문입력
-                </a>
-                <a href="/cart" onClick={onNavigate}>
-                  발주 예정 목록 (장바구니{cartCount > 0 ? ` ${cartCount}` : ""})
                 </a>
                 <a href="/orders?tab=history" onClick={onNavigate}>
                   주문내역

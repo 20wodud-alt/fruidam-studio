@@ -14,7 +14,7 @@ export function ServiceFooter() {
             <a href="/about">산지록 이야기</a>
             <a href="/catalog">공급상품</a>
             <a href="/pricing">요금제</a>
-            <a href="/supplier">공급처 입점</a>
+            <a href="/supplier">판매자 입점</a>
             <a href="/admin">운영 관리</a>
           </nav>
         </div>
