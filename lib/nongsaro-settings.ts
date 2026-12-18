@@ -7,7 +7,7 @@ export async function readNongsaroSettings(): Promise<NongsaroSettings> {
 }
 export async function publicNongsaroSettings() {
   const s = await readNongsaroSettings();
-  return {configured:Boolean(s.apiKey),fromEnvironment:Boolean(process.env.NONGSARO_API_KEY),serviceName:s.serviceName,endpointPath:s.endpointPath,notes:s.notes,stage:"prepared" as const};
+  return {configured:Boolean(s.apiKey),fromEnvironment:Boolean(process.env.NONGSARO_API_KEY),serviceName:s.serviceName,endpointPath:s.endpointPath,notes:s.notes,stage:s.apiKey ? ("connected" as const) : ("prepared" as const)};
 }
 export async function saveNongsaroSettings(input:Record<string,unknown>) {
   if (process.env.NONGSARO_API_KEY && (input.clearKey || input.apiKey)) throw new Error("서버 환경변수의 농사로 키는 Vercel 환경변수에서 변경해주세요.");

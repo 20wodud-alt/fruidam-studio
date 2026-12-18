@@ -57,4 +57,45 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Vercel deployment storage override
 
-The user explicitly requested deployment. Keep All Deployments Vercel Authentication enabled. Server credentials belong in Vercel environment variables or ignored local .env.local only. Deployed assets, generation metadata and key-free preferences use the private fruidam-assets bucket through lib/asset-store.ts. Never fall back to ephemeral local writes on Vercel. Preserve local originals and backups. These deployment settings supersede earlier local-only storage descriptions. See docs/vercel.md.
+The user explicitly requested deployment. As of the 2026-11-10 public-site migration, protect generated deployment URLs and previews while allowing the production domain through prod_deployment_urls_and_all_previews. Server credentials belong in Vercel environment variables or ignored local .env.local only. Deployed assets, generation metadata and key-free preferences use the private fruidam-assets bucket through lib/asset-store.ts. Never fall back to ephemeral local writes on Vercel. Preserve local originals and backups. These deployment settings supersede earlier local-only storage descriptions. See docs/vercel.md.
+
+## Seller platform, agreed November 2026
+
+The root is now the FRUIDAM service home; the existing editor is retained at /studio. See docs/commerce-spec.md and docs/commerce-release.md. Members use Supabase Auth HttpOnly sessions and a server-only FRUIDAM_commerce table with revision checks. Preserve original studio records and private storage. Never trust signup metadata for admin access; only the verified server-configured deployment owner email or an explicit server-side role grant may become admin. Supplier approval and product review are required. Member studio reads and writes must remain scoped. Latest user decision (2026-11-10): production home/about/basic catalogue/signup are public. Prices, full product details and studio require a verified signed-in approved member (admins exempt from separate approval). Seller approval is now manual, through the administrator's 셀러 회원 승인 tab. Never grandfather pending sellers into approval. Private APIs use withApiAccess before parsing or side effects, studioAccess independently requires approval, and anonymous/pending catalogue responses use the publicProduct allowlist. Only approved products' primary thumbnail assets may be read anonymously; gallery and studio assets require approval. Keep Vercel protection on generated deployment URLs and previews (prod_deployment_urls_and_all_previews); only the production domain is public. Do not revert to anonymous legacy studio/API access when changing hosting protection.
+
+For new supply-linked seller projects only, the user's latest decision requires AI scene labels in the page and exports, overriding the older caption-removal instruction above. Legacy owner projects retain their existing appearance. AI image attempts are limited to 3 per seller project, including free trial; no automatic AI retries. Do not call AI during verification.
+
+The user has no payment or business messaging provider accounts and chose screens/order features first. Do not enable fake paid orders, subscriptions, delivered messages or automatic bank payouts. Keep those integration limits visible and documented. Do not expose secrets in the browser or logs.
+
+Supply-product creation now opens `/studio?supplyProduct=...` at the product-input step. `/api/commerce/product-draft` imports authorized source names/options, original feature text and photos (without appending origin, supplier, storage or shipping metadata to the feature text) without creating a project or consuming trial usage. `lib/supply-project.ts` centralizes access and field mapping. Admins may use registered products; approved suppliers may use their own products; sellers may use approved/sample products with their existing trial limits at actual creation. Edited input is validated and stored in a separate source-linked project. Keep retail price separate from wholesale cost, default imported photo direction to mixed original/AI (representative and option originals retained), and retain account-scoped retry IDs and project isolation.
+
+Supply-linked creation now calls composeCopy with the fruit composition brief and allowResearch=false before reserving a project. Existing outlines use /api/studio/compose via the explicit fruit composition button; save the current draft first, preserve section IDs/images/formats and reject stale client responses. Gemini rewrites hooks and points and returns imageDirection; disconnected fallback is explicit. New scene plans use farm/detail/table (lifestyle) and cap source projects at 3 images; preserve existing AI image metadata, budgets and scene labels. Never call real AI during verification: local integration servers must preload tests/mock-gemini.cjs with FRUIDAM_AI_FIXTURE=1; integration tests verify its response marker before creating fixtures.
+
+AI 이미지 참고 사진 처리에는 배열 콜백의 index를 크기로 전달하지 않는다. `generateSectionImage`의 beforeRequest 콜백으로 원본·레퍼런스 변환을 마친 뒤 실제 외부 요청 직전에만 시도 한도를 예약한다. tests/gemini-image-pipeline.mjs는 Sharp를 실제 실행하고 Gemini 응답·자산 저장만 모의 처리한다.
+
+## Single-image export, latest user decision
+
+The user explicitly replaced the older split ZIP export: download one continuous JPG/PNG at the chosen platform width, without numbered files or ZIP sidecars. lib/market-export-client.ts renders small internal bands and stitches them into one image; the old 4000px/4MB split policy no longer applies. Preserve font/photo embedding, hidden-section exclusion, download access checks and commit only after successful encoding. Keep the Chromium logical-inset reset. Browser export is bounded at 32760 output pixels high; exceeding it gives an error without silently splitting, truncating or consuming download credit. Validate actual downloaded images with tests/check-long-export.cjs, not just mocked encoders. The original supply-photo gallery ZIP is a separate feature.
+
+## Supplier application management
+
+Admin supplier cards open an explicit-close application edit dialog. Member.supplierApplication holds optional business type, representative, phone, address, business number, products and introduction. New supplier signup validates and stores the whitelisted application in Auth metadata; enrollment copies it into commerce, while preserving an existing administrator-edited reserved application. updateSupplierApplication is admin-only, updates the supplier name and cached product supplier names, and never changes login email, role, approval, commission, credits or orders. Supplier application data remains visible only to admins and the account itself through existing snapshot scoping. Missing legacy data stays blank; do not invent submitted details.
+
+Latest product-edit policy: an admin editing an existing product for the same supplier preserves approved/pending/paused status. Never hide an already approved catalog product just because an operator corrected its text. New products, supplier edits, changed supplier attribution and approved products with all photos removed require review. Do not trust client status. Operator edit UI says 상품 수정 저장 and keeps new registration/supplier review separate.
+
+
+## 산지록(SANJIROK) 상세페이지 디자인·카피 표준 (2026-12-02 사용자 확정)
+
+앞으로 산지록 상세페이지 디자인과 카피는 `docs/detail-page-standard.md`를 기본 표준으로 적용한다:
+- **15개 섹션 고정 흐름**: 히어로(3종 배지) → 컨셉(체크리스트+띠배너) → 고객 후기(3번, 5점 별점+실사 카드) → 품질 → 비교(5번, 좌측 흑백 저신선도 `/compare-stale-fruit.png` vs 우측 컬러) → 크기 비교(6번, 흰색 `#fff` 배경) → 옵션(가로 카드+원형 썸네일+스펙표) → 포인트 요약(8번, 2×2 그리드, 항상 4가지 포인트, 상단 풀블리드 직사각형 사진 220px) → 원산지 포인트(스텝) → 농부 포인트(10번, `var(--light)` 배경) → 환기 → 배송 방법(12번, 안전 완충 포장 상자 `packaging` 장면) → FAQ(4문항 이상) → 고객센터(14번, 1열 `#0d1912` 딥그린, 밑줄 바 없음) → 교환 및 반품 안내(15번, 1열 `#0d1912` 딥그린, `010-0000-0000`, 사진 3장 가이드).
+- **카피 & 편집 규칙**: 일반 설명 본문 2줄(40~65자), `benefits` 4개 항목 일치, 캔버스·완성본 배지(`kicker`) 숨김(좌측 편집 목록에만 표시), 모든 다중 카드·항목 개별 선택/AI 수정(`body:0`, `body:1`… 범위 유지 및 `Ctrl`+드래그/항목 추가 시 박스·번호 배지 자동 유지), AI 수정 로딩은 딥그린(`#426c4c`·`#6f9d79`) 회전 테두리(무지개 제외), `Gemini 키`/`AI 설정`은 `admin` 전용, 농사로 OpenAPI(`varietyInfo`) 데이터를 자연스러운 판매 카피에 반영, 밝고 깨끗한 하이키 상업 사진 생성, 스튜디오 생성 폼 15개 섹션 고정·카테고리 `식품 · 농수산물` 단일화·판매 가격 입력란 제거.
+
+- **소통 원칙**: 사용자가 요청할 때 기획·권한·데이터 기준 등 확인이 필요한 사항이 있으면 추측하지 말고 반드시 먼저 질문한다.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -1,0 +1,23 @@
+.logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 152px;
+  aspect-ratio: 861 / 213;
+  vertical-align: middle;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.compact { width: 124px; }
+
+@media (max-width: 600px) {
+  .logo { width: 124px; }
+  .compact { width: 108px; }
+}
