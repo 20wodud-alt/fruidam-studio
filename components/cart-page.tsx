@@ -98,7 +98,7 @@ export function CartPage() {
       <OrderSidebarShell activeId="cart" member={member}>
         <div className="fd-between" style={{ marginBottom: 20 }}>
           <div>
-            <span className="fd-eyebrow">ORDER QUEUE · SANJIROK</span>
+            <span className="fd-eyebrow">ORDER QUEUE · SANJIHOOK</span>
             <h1 className="fd-page-title">장바구니 (발주 예정 목록)</h1>
             <p className="fd-lead">담아둔 주문을 확인하고 한 번에 일괄 등록할 수 있습니다.</p>
           </div>

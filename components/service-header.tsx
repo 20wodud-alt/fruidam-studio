@@ -264,7 +264,7 @@ export function ServiceHeader({
     <div className="fd-app fd-service-shell">
       <div className="fd-topline">
         <div className="fd-topline-message">
-          산지의 좋은 과일과, 판매의 첫 시작을 잇습니다.<span>SANJIROK · GROW TOGETHER</span>
+          산지의 신선함을, 자동화된 후킹으로 판매까지 잇습니다.<span>SANJIHOOK · FARM DIRECT, AUTO HOOKED</span>
         </div>
         <div className="fd-top-account" role="group" aria-label="로그인 계정">
           {member && onNotices && (
@@ -284,8 +284,8 @@ export function ServiceHeader({
           )}
           {member ? (
             <>
-              <strong title={member.name === "열매담" ? "산지록" : member.name}>
-                {member.name === "열매담" ? "산지록" : member.name}
+              <strong title={member.name === "열매담" ? "산지훅" : member.name}>
+                {member.name === "열매담" ? "산지훅" : member.name}
               </strong>
               <i aria-hidden="true" />
               <button type="button" disabled={signingOut} onClick={() => void logout()}>
@@ -416,7 +416,7 @@ export function ServiceHeader({
             aria-label="주 메뉴"
           >
             <a href="/about" className={active === "/about" ? "active" : ""} onClick={onNavigate}>
-              산지록 이야기
+              산지훅 이야기
             </a>
             <a
               href="/catalog"

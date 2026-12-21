@@ -58,7 +58,7 @@
 @media(max-width:600px){.fd-supplier-application-fields .fd-form-row{grid-template-columns:1fr}.fd-application-summary{font-size:11px;flex-wrap:wrap}}
 .fd-product-image>.fd-grade-badge{left:auto;right:12px;top:12px;max-width:calc(100% - 110px);padding:5px 9px;background:#b53642;color:#fff;border:1px solid #ffffff60;border-radius:5px;font-size:11px;font-weight:650;line-height:1.5;letter-spacing:0;text-align:center;box-shadow:0 2px 8px #70212a28;white-space:normal;overflow-wrap:anywhere}
 
-/* 산지록(SANJIROK) 스타일 주문하기 모달 */
+/* 산지훅(SANJIHOOK) 스타일 주문하기 모달 */
 .fd-order-modal{display:flex;flex-direction:column;gap:14px;padding-top:4px}
 .fd-order-product-card{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:10px;background:#f7f5f0;border:1px solid #e3ded5}
 .fd-order-product-card img{width:54px;height:54px;border-radius:8px;object-fit:cover;flex:0 0 54px;border:1px solid #e1e7df}
@@ -582,7 +582,7 @@
 .fd-promo-dots button{width:7px;height:7px;padding:0;border-radius:999px;border:0;background:#cfd7cc;cursor:pointer;transition:width .2s ease,background .2s ease}
 .fd-promo-dots button.active{width:22px;background:var(--fd-green)}
 
-/* 메인 하단 산지록 스타일 '오늘의 산지 발견' */
+/* 메인 하단 산지훅 스타일 '오늘의 산지 발견' */
 .fd-discovery{padding:44px 0 18px}
 .fd-discovery-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
 .fd-discovery-head h2{margin:0;font-size:24px;font-weight:800;color:#18291f;letter-spacing:-.02em}

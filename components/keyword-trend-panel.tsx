@@ -65,6 +65,7 @@ export function KeywordTrendPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [results, setResults] = useState<TrendResult[]>([]);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [showKeyBox, setShowKeyBox] = useState(false);
   const [clientId, setClientId] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("sanjirok-naver-id") || "" : ""));
   const [clientSecret, setClientSecret] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("sanjirok-naver-secret") || "" : ""));
@@ -143,7 +144,29 @@ export function KeywordTrendPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   }
 
   const allDates = Array.from(new Set(results.flatMap(r => r.data.map(d => d.period)))).sort();
-  const width = 720, height = 250, padX = 42, padY = 24;
+  const width = 720, height = 260, padX = 42, padY = 24, plotRight = width - 16, plotWidth = plotRight - padX;
+  const xForIdx = (idx: number) => padX + (allDates.length > 1 ? (idx / (allDates.length - 1)) * plotWidth : 0);
+  const yForRatio = (ratio: number) => padY + ((100 - ratio) / 100) * (height - padY * 2);
+
+  const isShortSpan = allDates.length > 1 && allDates.length <= 45;
+  const formatTick = (period: string) => {
+    const parts = period.split("-");
+    if (parts.length < 2) return period;
+    return isShortSpan && parts[2] ? `${parts[1]}.${parts[2]}` : `${parts[0].slice(2)}.${parts[1]}`;
+  };
+
+  const tickIndices = (() => {
+    if (allDates.length <= 1) return allDates.length ? [0] : [];
+    const count = Math.min(7, allDates.length);
+    const set = new Set<number>();
+    for (let i = 0; i < count; i++) {
+      set.add(Math.round((i / (count - 1)) * (allDates.length - 1)));
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  })();
+
+  const hoveredDate = hoverIdx !== null ? allDates[hoverIdx] : undefined;
+  const hoveredX = hoverIdx !== null ? xForIdx(hoverIdx) : 0;
 
   return (
     <section style={{ display: "grid", gap: 20 }}>
@@ -211,45 +234,112 @@ export function KeywordTrendPanel({ isAdmin = false }: { isAdmin?: boolean }) {
               </div>
             ) : (
               <div>
-                <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 14 }}>
-                  {results.map((r, i) => {
-                    const latest = r.data[r.data.length - 1]?.ratio ?? 0;
-                    const avg = r.data.length ? (r.data.reduce((s, d) => s + d.ratio, 0) / r.data.length).toFixed(1) : "0";
-                    return (
-                      <div key={r.title} style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#f7f8f6", padding: "6px 12px", borderRadius: 999, fontSize: 13 }}>
-                        <span style={{ width: 10, height: 10, borderRadius: "50%", background: COLORS[i % COLORS.length] }} />
-                        <strong>{r.title}</strong>
-                        <span style={{ color: "#666" }}>평균 {avg} · 최근 {latest.toFixed(1)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <svg viewBox={`0 0 ${width} ${height}`} style={{ width: "100%", height: "auto", display: "block" }}>
-                  {[0, 25, 50, 75, 100].map(tick => {
-                    const y = padY + ((100 - tick) / 100) * (height - padY * 2);
-                    return (
-                      <g key={tick}>
-                        <line x1={padX} y1={y} x2={width - 16} y2={y} stroke="#eceee9" />
-                        <text x={8} y={y + 4} fontSize="11" fill="#888">{tick}</text>
-                      </g>
-                    );
-                  })}
-                  {results.map((r, i) => {
-                    const map = new Map(r.data.map(d => [d.period, d.ratio]));
-                    const pts = allDates.map((d, idx) => {
-                      const x = padX + (allDates.length > 1 ? (idx / (allDates.length - 1)) * (width - padX - 16) : 0);
-                      const y = padY + ((100 - (map.get(d) ?? 0)) / 100) * (height - padY * 2);
-                      return `${x.toFixed(1)},${y.toFixed(1)}`;
-                    }).join(" ");
-                    return <polyline key={r.title} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="2.5" points={pts} />;
-                  })}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    {results.map((r, i) => {
+                      const latest = r.data[r.data.length - 1]?.ratio ?? 0;
+                      const avg = r.data.length ? (r.data.reduce((s, d) => s + d.ratio, 0) / r.data.length).toFixed(1) : "0";
+                      return (
+                        <div key={r.title} style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#f7f8f6", padding: "6px 12px", borderRadius: 999, fontSize: 13 }}>
+                          <span style={{ width: 10, height: 10, borderRadius: "50%", background: COLORS[i % COLORS.length] }} />
+                          <strong>{r.title}</strong>
+                          <span style={{ color: "#666" }}>평균 {avg} · 최근 {latest.toFixed(1)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                   {allDates.length > 1 && (
-                    <>
-                      <text x={padX} y={height - 4} fontSize="11" fill="#777">{allDates[0]}</text>
-                      <text x={width - 80} y={height - 4} fontSize="11" fill="#777">{allDates[allDates.length - 1]}</text>
-                    </>
+                    <span style={{ fontSize: 12, color: "#5c6a61", background: "#f4f6f0", padding: "5px 10px", borderRadius: 8, fontWeight: 600 }}>
+                      {allDates[0]} ~ {allDates[allDates.length - 1]}
+                    </span>
                   )}
-                </svg>
+                </div>
+                <div style={{ position: "relative" }}>
+                  <svg
+                    viewBox={`0 0 ${width} ${height}`}
+                    style={{ width: "100%", height: "auto", display: "block", cursor: "crosshair" }}
+                    onMouseMove={e => {
+                      if (allDates.length < 2) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const svgX = ((e.clientX - rect.left) / rect.width) * width;
+                      const clamped = Math.max(padX, Math.min(plotRight, svgX));
+                      const idx = Math.round(((clamped - padX) / plotWidth) * (allDates.length - 1));
+                      setHoverIdx(Math.max(0, Math.min(allDates.length - 1, idx)));
+                    }}
+                    onMouseLeave={() => setHoverIdx(null)}
+                  >
+                    {[0, 25, 50, 75, 100].map(tick => {
+                      const y = yForRatio(tick);
+                      return (
+                        <g key={tick}>
+                          <line x1={padX} y1={y} x2={plotRight} y2={y} stroke="#eceee9" />
+                          <text x={8} y={y + 4} fontSize="11" fill="#888">{tick}</text>
+                        </g>
+                      );
+                    })}
+                    {tickIndices.map(idx => {
+                      const x = xForIdx(idx);
+                      const anchor = idx === 0 ? "start" : idx === allDates.length - 1 ? "end" : "middle";
+                      return (
+                        <g key={idx}>
+                          <line x1={x} y1={padY} x2={x} y2={height - padY} stroke="#eef1ec" strokeDasharray="3 3" />
+                          <text x={x} y={height - 4} fontSize="11" fill="#66746b" textAnchor={anchor}>
+                            {formatTick(allDates[idx])}
+                          </text>
+                        </g>
+                      );
+                    })}
+                    {results.map((r, i) => {
+                      const map = new Map(r.data.map(d => [d.period, d.ratio]));
+                      const pts = allDates.map((d, idx) => `${xForIdx(idx).toFixed(1)},${yForRatio(map.get(d) ?? 0).toFixed(1)}`).join(" ");
+                      return <polyline key={r.title} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="2.5" points={pts} />;
+                    })}
+                    {hoveredDate && (
+                      <g>
+                        <line x1={hoveredX} y1={padY} x2={hoveredX} y2={height - padY} stroke="#7f9a87" strokeWidth="1.2" strokeDasharray="4 3" />
+                        {results.map((r, i) => {
+                          const val = r.data.find(d => d.period === hoveredDate)?.ratio ?? 0;
+                          return <circle key={r.title} cx={hoveredX} cy={yForRatio(val)} r="4.5" fill={COLORS[i % COLORS.length]} stroke="#fff" strokeWidth="1.5" />;
+                        })}
+                      </g>
+                    )}
+                  </svg>
+                  {hoveredDate && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 8,
+                        left: `${Math.min(72, Math.max(8, (hoveredX / width) * 100))}%`,
+                        transform: "translateX(-50%)",
+                        background: "rgba(24, 41, 31, 0.94)",
+                        color: "#fff",
+                        padding: "8px 11px",
+                        borderRadius: 10,
+                        fontSize: 12,
+                        pointerEvents: "none",
+                        boxShadow: "0 8px 20px rgba(0,0,0,0.18)",
+                        display: "grid",
+                        gap: 4,
+                        minWidth: 132,
+                        zIndex: 5,
+                      }}
+                    >
+                      <strong style={{ fontSize: 11.5, color: "#d5e4d7" }}>{hoveredDate}</strong>
+                      {results.map((r, i) => {
+                        const val = r.data.find(d => d.period === hoveredDate)?.ratio ?? 0;
+                        return (
+                          <div key={r.title} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                              <i style={{ width: 7, height: 7, borderRadius: "50%", background: COLORS[i % COLORS.length], display: "inline-block" }} />
+                              {r.title}
+                            </span>
+                            <strong>{val.toFixed(1)}</strong>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

@@ -103,7 +103,7 @@ export function SalesInsights() {
       >
         <div className="fd-insights-top">
           <div>
-            <span className="fd-eyebrow">MARKET INSIGHT · SANJIROK</span>
+            <span className="fd-eyebrow">MARKET INSIGHT · SANJIHOOK</span>
             <h1 className="fd-page-title">{tab === "calendar" ? "판매 캘린더" : tab === "market" ? "시장 동향" : tab === "keywords" ? "키워드 검색" : "마진 계산기"}</h1>
             <p className="fd-lead">제철 판매 일정, 도매시장 시세·물량, 검색어 트렌드와 마진 계산을 한곳에서 확인하세요.</p>
           </div>

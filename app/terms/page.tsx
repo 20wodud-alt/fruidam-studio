@@ -3,7 +3,7 @@ import { ServiceFooter } from "@/components/service-footer";
 import "@/app/commerce.css";
 
 export const metadata = {
-  title: "이용약관 · 산지록",
+  title: "이용약관 · 산지훅",
 };
 
 export default function TermsPage() {
@@ -13,8 +13,8 @@ export default function TermsPage() {
       <main className="fd-container fd-legal-main">
         <article className="fd-legal-card">
           <div>
-            <span className="fd-eyebrow">TERMS OF SERVICE · SANJIROK</span>
-            <h1>산지록 서비스 이용약관</h1>
+            <span className="fd-eyebrow">TERMS OF SERVICE · SANJIHOOK</span>
+            <h1>산지훅 서비스 이용약관</h1>
             <p className="fd-legal-meta">
               운영사업자: 스마트미샵 (대표 김재영) · 시행일: 2026년 12월 10일
             </p>
@@ -24,7 +24,7 @@ export default function TermsPage() {
             <h2>제1조 (목적)</h2>
             <p>
               본 약관은 스마트미샵(이하 &ldquo;회사&rdquo;)이 운영하는 온라인 도매·위탁판매 중개 및
-              상세페이지 제작 플랫폼 산지록(SANJIROK, 이하 &ldquo;서비스&rdquo;)의 이용과 관련하여
+              상세페이지 제작 플랫폼 산지훅(SANJIHOOK, 이하 &ldquo;서비스&rdquo;)의 이용과 관련하여
               회사와 회원 간의 권리, 의무, 책임사항 및 기타 필요한 절차를 규정함을 목적으로 합니다.
             </p>
           </section>

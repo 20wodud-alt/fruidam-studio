@@ -17,7 +17,7 @@ export function PortalSidebarLayout({
   title,
   items,
   noteTitle = "좋은 상품에\n좋은 첫인상을.",
-  noteBody = "산지록과 함께 판매를 준비하세요.",
+  noteBody = "산지훅과 함께 판매를 준비하세요.",
   children,
 }: {
   eyebrow: string;

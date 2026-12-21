@@ -2,22 +2,86 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   flex-shrink: 0;
-  width: 152px;
-  aspect-ratio: 861 / 213;
+  height: 38px;
+  width: auto;
   vertical-align: middle;
+  color: #1f3326;
 }
 
-.image {
+.mark {
   display: block;
-  width: 100%;
   height: 100%;
-  object-fit: contain;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 50%;
 }
 
-.compact { width: 124px; }
+.mark img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: cover;
+  object-position: left center;
+}
+
+.wordStack {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1;
+}
+
+.wordmark {
+  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #1d2e23;
+  white-space: nowrap;
+}
+
+.wordLight {
+  font-weight: 500;
+}
+
+.wordBold {
+  font-weight: 900;
+  color: #315b42;
+}
+
+.subline {
+  margin-top: 3px;
+  font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  line-height: 1;
+  color: #7c8980;
+  white-space: nowrap;
+}
+
+.compact {
+  height: 32px;
+  gap: 8px;
+}
+
+.compact .wordmark {
+  font-size: 16.5px;
+}
+
+.compact .subline {
+  font-size: 7px;
+  letter-spacing: 0.22em;
+}
 
 @media (max-width: 600px) {
-  .logo { width: 124px; }
-  .compact { width: 108px; }
+  .logo { height: 32px; gap: 7px; }
+  .wordmark { font-size: 16px; }
+  .subline { font-size: 7px; letter-spacing: 0.2em; }
+  .compact { height: 28px; }
+  .compact .wordmark { font-size: 14.5px; }
 }

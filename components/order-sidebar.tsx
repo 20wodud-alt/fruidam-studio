@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
-import { ClipboardList, FileSpreadsheet, GitCompare, ShoppingBag, Store } from "lucide-react";
+import { type ReactNode } from "react";
+import { ClipboardList, FileSpreadsheet, GitCompare, Store } from "lucide-react";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
-import { onCartChange, readCart } from "@/lib/cart-store";
 import type { Member } from "@/lib/commerce";
 
 export function OrderSidebarShell({
@@ -16,17 +15,9 @@ export function OrderSidebarShell({
   onSelectTab?: (tab: "history" | "matching" | "channels") => void;
   children: ReactNode;
 }) {
-  const [cartCount, setCartCount] = useState(0);
-  useEffect(() => {
-    const sync = () => setCartCount(readCart().length);
-    sync();
-    return onCartChange(sync);
-  }, []);
-
   void member;
   const items: SidebarNavItem[] = [
     { id: "input", label: "주문입력", href: "/orders/input", icon: <FileSpreadsheet size={16} />, active: activeId === "input" },
-    { id: "cart", label: "발주 예정 목록 (장바구니)", href: "/cart", icon: <ShoppingBag size={16} />, badge: cartCount > 0 ? cartCount : undefined, active: activeId === "cart" },
     onSelectTab
       ? { id: "history", label: "주문내역", icon: <ClipboardList size={16} />, active: activeId === "history", onClick: () => onSelectTab("history") }
       : { id: "history", label: "주문내역", href: "/orders?tab=history", icon: <ClipboardList size={16} />, active: activeId === "history" },

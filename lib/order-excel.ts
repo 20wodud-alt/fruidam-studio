@@ -150,7 +150,7 @@ export async function downloadBasicOrderExcel(products: SupplyProduct[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "산지록-기본-주문양식.xlsx";
+  a.download = "산지훅-기본-주문양식.xlsx";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

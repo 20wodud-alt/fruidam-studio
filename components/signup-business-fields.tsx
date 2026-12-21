@@ -218,7 +218,7 @@ export function SignupBusinessFields({
 
         <label>
           업체명 *
-          <input name="name" required maxLength={60} autoComplete="organization" placeholder="예: 산지록 농장" />
+          <input name="name" required maxLength={60} autoComplete="organization" placeholder="예: 산지훅 농장" />
           <small className="fd-caption" style={{ margin: 0 }}>
             사업자등록증의 상호와 다르면 직접 수정해주세요.
           </small>
@@ -238,7 +238,7 @@ export function SignupBusinessFields({
           </label>
           <label>
             브랜드명 (선택)
-            <input name="brandName" maxLength={60} placeholder="예: 산지록" />
+            <input name="brandName" maxLength={60} placeholder="예: 산지훅" />
           </label>
         </div>
 

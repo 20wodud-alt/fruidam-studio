@@ -3,7 +3,7 @@ import { ServiceFooter } from "@/components/service-footer";
 import "@/app/commerce.css";
 
 export const metadata = {
-  title: "개인정보처리방침 · 산지록",
+  title: "개인정보처리방침 · 산지훅",
 };
 
 export default function PrivacyPage() {
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
       <main className="fd-container fd-legal-main">
         <article className="fd-legal-card">
           <div>
-            <span className="fd-eyebrow">PRIVACY POLICY · SANJIROK</span>
+            <span className="fd-eyebrow">PRIVACY POLICY · SANJIHOOK</span>
             <h1>개인정보처리방침</h1>
             <p className="fd-legal-meta">
               운영사업자: 스마트미샵 (대표 김재영) · 시행일: 2026년 12월 10일

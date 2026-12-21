@@ -94,7 +94,7 @@ export function OrderFormModal({
   const surcharge = shippingRegion === "jeju" ? (product.jejuSurcharge || 0) : shippingRegion === "remote" ? (product.remoteSurcharge || 0) : 0;
   const grandTotal = productTotal + surcharge;
   const hasAddress = baseAddress.trim().length > 0;
-  const displayMemberName = member.name === "열매담" ? "산지록" : member.name;
+  const displayMemberName = member.name === "열매담" ? "산지훅" : member.name;
 
   function toggleSameAsMember(checked: boolean) {
     setSameAsMember(checked);

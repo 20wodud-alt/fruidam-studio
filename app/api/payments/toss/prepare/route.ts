@@ -43,7 +43,7 @@ async function handlePOST(request: Request) {
         });
         orderId = nextId;
         amount = plan.price;
-        orderName = `산지록 ${plan.name}`;
+        orderName = `산지훅 ${plan.name}`;
       } else if (kind === "wallet") {
         const chargeAmount = Number(input.amount);
         if (!Number.isSafeInteger(chargeAmount) || chargeAmount < 1000 || chargeAmount > 50000000) {
@@ -66,7 +66,7 @@ async function handlePOST(request: Request) {
         state.walletTransactions = list.slice(0, 2000);
         orderId = nextId;
         amount = chargeAmount;
-        orderName = "산지록 예치금 충전";
+        orderName = "산지훅 예치금 충전";
       } else if (kind === "order") {
         const order = state.orders.find(o => o.id === input.orderId);
         if (!order || (actor.role !== "admin" && order.sellerId !== actor.id)) {
@@ -90,7 +90,7 @@ async function handlePOST(request: Request) {
       orderId,
       amount,
       orderName,
-      customerName: member.name === "열매담" ? "산지록" : member.name,
+      customerName: member.name === "열매담" ? "산지훅" : member.name,
       customerEmail: member.email,
     });
   } catch (error) {

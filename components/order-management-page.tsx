@@ -163,7 +163,7 @@ export function OrderManagementPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `산지록-주문내역-${dateStr(new Date())}.xlsx`;
+    a.download = `산지훅-주문내역-${dateStr(new Date())}.xlsx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
@@ -194,7 +194,7 @@ export function OrderManagementPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `산지록-매칭내역-${dateStr(new Date())}.xlsx`;
+    a.download = `산지훅-매칭내역-${dateStr(new Date())}.xlsx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
@@ -313,7 +313,7 @@ export function OrderManagementPage() {
             </div>
             {showMatchingGuide && (
               <div className="fd-info-card" style={{ marginBottom: 16 }}>
-                <p>주문입력(`/orders/input`)에서 엑셀을 올리고 산지록 상품·옵션을 연결해 등록하면 해당 매칭이 자동 저장됩니다. 다음부터 같은 품목명의 엑셀을 올리면 자동으로 매칭됩니다.</p>
+                <p>주문입력(`/orders/input`)에서 엑셀을 올리고 산지훅 상품·옵션을 연결해 등록하면 해당 매칭이 자동 저장됩니다. 다음부터 같은 품목명의 엑셀을 올리면 자동으로 매칭됩니다.</p>
               </div>
             )}
             <h1 className="fd-page-title">매칭 내역</h1>
@@ -446,7 +446,7 @@ export function OrderManagementPage() {
                       </select>
                     </label>
                     <label className="fd-order-field">
-                      <span>산지록 주문상태</span>
+                      <span>산지훅 주문상태</span>
                       <select value={channelOrderStatus} onChange={e => setChannelOrderStatus(e.target.value)}>
                         <option value="all">전체</option>
                         {(Object.keys(orderLabels) as OrderStatus[]).map(s => (
@@ -509,7 +509,7 @@ export function OrderManagementPage() {
             ) : (
               <>
                 <div className="fd-caption" style={{ marginBottom: 14, lineHeight: 1.65 }}>
-                  <div>판매채널에 들어온 반품·교환을 모아 보여 드립니다. 승인과 거부는 판매채널 화면에서 해 주세요. 산지록에서 처리할 일이 있으면 문제 접수에서 요청할 수 있습니다.</div>
+                  <div>판매채널에 들어온 반품·교환을 모아 보여 드립니다. 승인과 거부는 판매채널 화면에서 해 주세요. 산지훅에서 처리할 일이 있으면 문제 접수에서 요청할 수 있습니다.</div>
                   <div>지금 반품·교환을 읽어 오는 판매채널 연동이 없습니다. 연동이 끊겼다면 <a href="/mypage?tab=integrations">마이페이지 &gt; 연동 관리</a>에서 확인해 주세요.</div>
                 </div>
 
@@ -517,7 +517,7 @@ export function OrderManagementPage() {
                   <div className="fd-order-filter-grid">
                     <label className="fd-order-field">
                       <span>검색</span>
-                      <input value={channelQuery} onChange={e => setChannelQuery(e.target.value)} placeholder="채널 주문번호·산지록 주문번호·상품" />
+                      <input value={channelQuery} onChange={e => setChannelQuery(e.target.value)} placeholder="채널 주문번호·산지훅 주문번호·상품" />
                     </label>
                     <label className="fd-order-field">
                       <span>구분</span>

@@ -80,7 +80,7 @@ export async function POST(request:Request){
         // An operator editing an already reviewed product keeps its visibility.
         // New products, supplier edits and a changed supplier still need review.
         const status=actor.role==="admin"?(existing?(existing.supplierId===supplier.id&&(existing.status!=="approved"||details.image)?existing.status:"pending"):"approved"):"pending";
-        const next:SupplyProduct={id,supplierId:supplier.id,supplier:supplier.name==="열매담"?"산지록":supplier.name,name,origin,features,shipping,cutoff,category:text(input.category,30)||"과일",options,...details,status,updatedAt:new Date().toISOString()};
+        const next:SupplyProduct={id,supplierId:supplier.id,supplier:supplier.name==="열매담"?"산지훅":supplier.name,name,origin,features,shipping,cutoff,category:text(input.category,30)||"과일",options,...details,status,updatedAt:new Date().toISOString()};
         if(existing){s.products[s.products.indexOf(existing)]=next;for(const m of s.members)if(m.unlocked.includes(id)||m.projects.some(p=>s.projectProducts[p]===id))notice(s,m.id,"공급 조건 변경",next.status==="pending"?`${name}의 공급 조건이 변경되어 검수 중입니다. 최신 내용을 확인해주세요.`:`${name}의 공급 조건이 변경되었습니다. 최신 내용을 확인해주세요.`);}else s.products.unshift(next);
       }else if(input.action==="updateSupplierApplication"){
         updateSupplierApplication(s,actor.id,input);

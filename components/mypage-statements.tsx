@@ -206,7 +206,7 @@ export function MypageStatements({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `산지록_거래명세서_${appliedFrom || "전체"}_${appliedTo || "전체"}.xlsx`;
+      a.download = `산지훅_거래명세서_${appliedFrom || "전체"}_${appliedTo || "전체"}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
       onToast("기간 합산 엑셀 파일을 다운로드했습니다.");
@@ -227,7 +227,7 @@ export function MypageStatements({
   }
 
   const biz = member.supplierApplication;
-  const buyerName = biz?.brandName || (member.name === "열매담" ? "산지록 회원" : member.name);
+  const buyerName = biz?.brandName || (member.name === "열매담" ? "산지훅 회원" : member.name);
   const previewTotal = previewOrders ? previewOrders.reduce((s, o) => s + o.amount, 0) : 0;
 
   return (
@@ -491,7 +491,7 @@ export function MypageStatements({
             <div className="fd-stmt-print-sheet">
               <div className="fd-stmt-doc-header">
                 <div>
-                  <span className="fd-eyebrow">SANJIROK STATEMENT</span>
+                  <span className="fd-eyebrow">SANJIHOOK STATEMENT</span>
                   <h1>거 래 명 세 서</h1>
                 </div>
                 <div className="fd-stmt-doc-meta">

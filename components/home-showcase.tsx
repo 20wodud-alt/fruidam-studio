@@ -75,10 +75,10 @@ const promoSlides: PromoSlide[] = [
   },
   {
     id: "harvest-story",
-    tag: "SANJIROK STORY",
+    tag: "SANJIHOOK STORY",
     title: "정성껏 기른 과일,\n더 넓은 판매 기회를",
-    subtitle: "산지록과 함께하는 셀러·공급처 상생 플랫폼",
-    ctaLabel: "산지록 이야기",
+    subtitle: "산지훅과 함께하는 셀러·공급처 상생 플랫폼",
+    ctaLabel: "산지훅 이야기",
     href: "/about",
     image: "/photos/fruidam-harvest-story.webp",
     alt: "산지 수확 스토리 사진",
@@ -116,7 +116,7 @@ const featuredTiles: DiscoveryTile[] = [
     badge: "무료 체험 3일",
     href: "/studio",
     image: "/photos/fruidam-harvest-story.webp",
-    alt: "산지록 상세페이지 스튜디오",
+    alt: "산지훅 상세페이지 스튜디오",
   },
 ];
 
@@ -159,7 +159,7 @@ const gridTiles: DiscoveryTile[] = [
     badge: "월 5회 AI 생성",
     href: "/pricing",
     image: "/photos/fruit-citrus.webp",
-    alt: "산지록 요금제",
+    alt: "산지훅 요금제",
   },
 ];
 
@@ -190,7 +190,7 @@ export function HomeShowcase() {
     <>
       <section
         className="fd-promo-stage"
-        aria-label="산지록 추천 배너"
+        aria-label="산지훅 추천 배너"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
@@ -297,7 +297,7 @@ export function HomeShowcase() {
         <div className="fd-discovery-head">
           <div>
             <h2>오늘의 산지 발견</h2>
-            <p>산지록이 엄선한 제철 과일과 셀러 성장 도구를 만나보세요</p>
+            <p>산지훅이 엄선한 제철 과일과 셀러 성장 도구를 만나보세요</p>
           </div>
           <a className="fd-text-link" href="/catalog">
             전체 보기 <ArrowRight size={16} />

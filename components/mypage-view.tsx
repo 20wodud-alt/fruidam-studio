@@ -221,7 +221,7 @@ export function MypageView() {
           <div className="fd-mypage">
             <div className="fd-between" style={{ marginBottom: 18 }}>
               <div>
-                <span className="fd-eyebrow">MY PAGE · SANJIROK</span>
+                <span className="fd-eyebrow">MY PAGE · SANJIHOOK</span>
                 <h1 className="fd-page-title">{mypageNavItems.find(i => i.id === tab)?.label || "마이페이지"}</h1>
               </div>
             </div>
@@ -314,7 +314,7 @@ export function MypageView() {
                 <section className="fd-mypage-card">
                   <div style={{ marginBottom: 12 }}>
                     <h3 style={{ marginBottom: 4 }}>알림 받기</h3>
-                    <p className="fd-caption" style={{ margin: 0 }}>산지록의 주문·출고·공지 소식을 알림으로 받습니다. 브라우저가 켜져 있을 때 알림이 옵니다.</p>
+                    <p className="fd-caption" style={{ margin: 0 }}>산지훅의 주문·출고·공지 소식을 알림으로 받습니다. 브라우저가 켜져 있을 때 알림이 옵니다.</p>
                   </div>
                   <div className="fd-between">
                     <div>

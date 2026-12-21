@@ -1,7 +1,7 @@
 import { OrderInputPage } from "@/components/order-input-page";
 
 export const metadata = {
-  title: "주문입력 · 산지록",
+  title: "주문입력 · 산지훅",
 };
 
 export default function Page() {
