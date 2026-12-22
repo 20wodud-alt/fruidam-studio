@@ -8,7 +8,7 @@ export function ServiceFooter() {
         <div className="fd-footer-top">
           <div className="fd-footer-brand">
             <BrandLogo compact />
-            <p>산지의 신선함을, 자동화된 후킹으로 판매까지 잇는 곳.</p>
+            <p>산지의 신선함이, 가장 어울리는 이야기로 닿는 곳.</p>
           </div>
           <nav className="fd-footer-links" aria-label="하단 메뉴">
             <a href="/about">산지훅 이야기</a>

@@ -264,7 +264,7 @@ export function ServiceHeader({
     <div className="fd-app fd-service-shell">
       <div className="fd-topline">
         <div className="fd-topline-message">
-          산지의 신선함을, 자동화된 후킹으로 판매까지 잇습니다.<span>SANJIHOOK · FARM DIRECT, AUTO HOOKED</span>
+          산지의 신선함이, 가장 어울리는 이야기로 닿습니다.<span>SANJIHOOK · FRESH ORIGIN, NATURALLY CONNECTED</span>
         </div>
         <div className="fd-top-account" role="group" aria-label="로그인 계정">
           {member && onNotices && (

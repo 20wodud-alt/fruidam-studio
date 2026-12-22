@@ -22,10 +22,10 @@ export function BrandStory() {
       <img className="fs-hero-image" src="/photos/fruidam-harvest-story.webp" alt="햇살이 비치는 사과 과수원에서 수확한 사과를 나무 상자에 담아 든 모습" fetchPriority="high" width={1600} height={900}/>
       <div className="fs-hero-shade"/>
       <div className="fs-hero-inner fd-container">
-        <div className="fs-hero-top"><span>OUR STORY</span><span>산지의 신선함을, 자동화된 후킹으로 판매까지</span></div>
-        <span className="fs-kicker"><Leaf size={16}/> 산지훅(SANJIHOOK)이 만드는 연결</span>
-        <h1 id="story-title">산지의 신선함을,<br/>자동화된 후킹으로.</h1>
-        <p>잘 기른 과일 하나에 팔리는 후킹 멘트를 자동으로 담아,<br/>농가와 셀러, 고객이 단번에 만나는<br className="fs-mobile-break"/> 새로운 판매 흐름을 만듭니다.</p>
+        <div className="fs-hero-top"><span>OUR STORY</span><span>산지의 신선함이, 가장 어울리는 이야기로</span></div>
+        <span className="fs-kicker"><Leaf size={16}/> 산지훅(SANJIHOOK)이 잇는 신선한 여정</span>
+        <h1 id="story-title">산지의 신선함이,<br/>가장 어울리는 이야기로.</h1>
+        <p>갓 수확한 과일 하나에 담긴 진심을 자연스럽게 풀어,<br/>농가와 셀러, 고객이 온전히 만나는<br className="fs-mobile-break"/> 신선한 연결을 만듭니다.</p>
         <a href="#our-belief" className="fs-read-story">산지훅 이야기 만나보기 <ArrowDown size={17}/></a>
       </div>
       <span className="fs-photo-note">브랜드 소개를 위한 AI 연출 이미지</span>
@@ -35,14 +35,14 @@ export function BrandStory() {
 
     <section className="fs-brand-identity" aria-labelledby="brand-identity-title">
       <div className="fd-container fs-brand-layout">
-        <div className="fs-brand-manifesto"><span className="fs-eyebrow">OUR BRAND PROMISE</span><h2 id="brand-identity-title">산지의 신선함에,<br/>팔리는 후킹을 자동으로 잇다.</h2><p className="fs-brand-lead">좋은 과일의 시작은 산지에 있습니다.<br/>그 가치를 자동화된 후킹 멘트와 상세페이지로 풀어 판매까지 잇는 일이 산지훅의 역할입니다.</p><p>전국의 산지 농가와 직매장이 정성껏 기른 과일을 온라인으로 연결합니다. 농가는 재배와 출고에 집중하고, 셀러는 산지훅이 자동으로 만들어주는 후킹 멘트와 상세페이지로 고객을 만납니다. 공급처에서 직접 보내는 과일이 더 많은 식탁에 닿도록 함께합니다.</p><div className="fs-brand-principles"><span><b>산지 (産地)</b>누가, 어디에서 기른 진짜 과일인지</span><span><b>훅 (Hook)</b>팔리는 후킹 멘트를 자동으로 완성하는 힘</span><span><b>자동화 연결</b>상세페이지 초안부터 발주·직배송까지</span></div><a href="/studio" className="fs-brand-cta">산지훅의 이름으로, 나의 판매 시작하기 <ArrowRight size={16}/></a></div>
+        <div className="fs-brand-manifesto"><span className="fs-eyebrow">OUR BRAND PROMISE</span><h2 id="brand-identity-title">산지의 신선함이,<br/>가장 어울리는 이야기로 닿다.</h2><p className="fs-brand-lead">좋은 과일의 시작은 산지에 있습니다.<br/>갓 수확한 제철의 가치를 온라인에서 가장 자연스럽게 전하는 일이 산지훅의 역할입니다.</p><p>전국의 산지 농가와 직매장이 정성껏 기른 과일을 온라인으로 연결합니다. 농가는 재배와 출고에 집중하고, 셀러는 과일의 매력이 한눈에 전해지는 이야기로 고객을 만납니다. 산지에서 출발한 신선함이 더 많은 식탁의 기쁨이 되도록 함께합니다.</p><div className="fs-brand-principles"><span><b>산지 (産地)</b>갓 수확한 제철의 신선함과 농부의 정성</span><span><b>훅 (Hook)</b>과일의 매력을 한눈에 전하는 시선과 언어</span><span><b>연결</b>산지의 진심이 온라인을 넘어 고객의 식탁까지</span></div><a href="/studio" className="fs-brand-cta">산지훅의 이름으로, 나의 판매 시작하기 <ArrowRight size={16}/></a></div>
         <div className="fs-brand-preview"><BrandCover/><p>셀러의 상품 상세페이지 맨 앞에 함께하는 산지훅 공통 브랜드 표지</p></div>
       </div>
     </section>
 
     <section id="our-belief" className="fs-intro fd-container fs-section">
       <div><span className="fs-eyebrow">ROOTED IN CARE</span><h2>좋은 과일은<br/>좋은 연결에서<br/><em>더 큰 결실이 됩니다.</em></h2></div>
-      <div className="fs-intro-copy"><span className="fs-small-leaf"><Sprout size={32}/></span><p className="fs-lead">농부가 정성껏 키운 과일이<br/>제 가치를 아는 사람에게 닿는 것.<br/>산지훅은 그 당연한 바람에서 시작합니다.</p><p>전국 지역의 산지 농가·직매장과 셀러가 만나는 온라인 장터. 상품을 소개하는 상세페이지 제작은 쉽게, 고객에게 전하는 배송은 산지에서 직접. 산지훅은 좋은 과일이 온라인으로 향하는 길을 함께 만듭니다.</p><p>농업인에게는 새로운 판매의 기회를, 지역에는 함께 성장할 힘을, 소비자에게는 정직한 가격으로 고르는 기쁨을 전하고 싶습니다.</p><span className="fs-signature">산지의 신선함을, 자동화된 후킹으로 잇다. <strong>산지훅</strong></span></div>
+      <div className="fs-intro-copy"><span className="fs-small-leaf"><Sprout size={32}/></span><p className="fs-lead">농부가 정성껏 키운 과일이<br/>제 가치를 아는 사람에게 닿는 것.<br/>산지훅은 그 당연한 바람에서 시작합니다.</p><p>전국 지역의 산지 농가·직매장과 셀러가 만나는 온라인 장터. 상품을 소개하는 상세페이지 제작은 쉽게, 고객에게 전하는 배송은 산지에서 직접. 산지훅은 좋은 과일이 온라인으로 향하는 길을 함께 만듭니다.</p><p>농업인에게는 새로운 판매의 기회를, 지역에는 함께 성장할 힘을, 소비자에게는 정직한 가격으로 고르는 기쁨을 전하고 싶습니다.</p><span className="fs-signature">산지의 신선함이, 가장 어울리는 이야기로 닿다. <strong>산지훅</strong></span></div>
     </section>
 
     <section id="our-values" className="fs-values">
