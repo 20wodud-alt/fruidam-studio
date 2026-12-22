@@ -23,7 +23,7 @@ export function ServiceFooter() {
           <p>스마트미샵 | 대표 김재영</p>
           <p>사업자등록번호 320-26-01752 | 통신판매업신고 제 2024-경기김포-8663 호</p>
           <p>경기도 김포시 풍무1로 65-1, 풍무씨티프라자 2층 202호</p>
-          <p>Tel. 010-4137-0010 | E. 2024wodud@naver.com</p>
+          <p>Tel. 010-4137-0010 | E. cs@sanjihook.com</p>
         </div>
 
         <div className="fd-footer-bottom">

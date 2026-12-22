@@ -63,6 +63,7 @@
    - 브랜드 스토리(`components/brand-story.tsx`)·상·하단 슬로건(`components/service-header.tsx`, `components/service-footer.tsx`)을 간접·감성형 1안(*"산지의 신선함이, 가장 어울리는 이야기로 닿다."*)으로 통일하고, `BrandCover` 내 새싹 원형 엠블럼과 작은 영문 서브카피를 제거해 여백 정렬
    - 상표 출원 완료: **`산지훅`** 문자상표 — 출원번호 `40-2026-0282350` (제35류 10개 + 제42류 10개 고시 명칭, 출원료 92,000원 납부 완료, 방식·실체심사 대기). *(개인 특허고객번호는 보안상 문서 미기재)*
    - 남은 행정: 홈택스 사업자등록 정정신고(`234-2026-2-505627245884`, `처리중`) 완료 시 정부24 통신판매업신고 주소 변경신고 진행
+   - 공식 도메인·이메일 완료: Cloudflare Registrar에서 **`sanjihook.com`** 구매 완료(연 US$11.17), **Cloudflare Email Routing**으로 **`cs@sanjihook.com` → `2024wodud@naver.com`** 무료 자동 전달 활성화(DNS MX·SPF·DKIM 완료). 푸터·이용약관·개인정보처리방침 이메일을 **`cs@sanjihook.com`**으로 교체.
 
 ---
 

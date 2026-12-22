@@ -302,7 +302,7 @@ export default function TermsPage() {
               <br />
               주소: 경기도 김포시 풍무1로 65-1, 풍무씨티프라자 2층 202호
               <br />
-              전화: 010-4137-0010 · 이메일: 2024wodud@naver.com
+              전화: 010-4137-0010 · 이메일: cs@sanjihook.com
             </p>
           </section>
         </article>
