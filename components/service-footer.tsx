@@ -24,9 +24,6 @@ export function ServiceFooter() {
           <p>사업자등록번호 320-26-01752 | 통신판매업신고 제 2024-경기김포-8663 호</p>
           <p>경기도 김포시 풍무1로 65-1, 풍무씨티프라자 2층 202호</p>
           <p>Tel. 010-4137-0010 | E. 2024wodud@naver.com</p>
-          <p className="fd-footer-notice">
-            산지훅(스마트미샵)은 농가·직매장(공급처)과 셀러를 연결하는 통신판매중개자이며, 개별 상품의 품질·배송·환불에 관한 책임은 해당 거래의 공급처 및 판매 셀러에게 있습니다.
-          </p>
         </div>
 
         <div className="fd-footer-bottom">
