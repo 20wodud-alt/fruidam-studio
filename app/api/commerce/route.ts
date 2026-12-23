@@ -15,6 +15,7 @@ import { product as validateProduct } from "@/lib/validate-product";
 import { revokeSupplierApproval, updateSupplierApplication } from "@/lib/commerce-members";
 import { composeCopy } from "@/lib/ai-copywriter";
 import { fruitCompositionRequest } from "@/lib/fruit-composition";
+import { getCoupangProxyUrl, getCoupangStaticIps } from "@/lib/coupang-api";
 export const runtime="nodejs";
 export const maxDuration=120;
 export const dynamic="force-dynamic";
@@ -30,7 +31,7 @@ function snapshot(state:CommerceState,member:Member|null){
   const productMappings=permitted&&member?(state.productMappings||[]).filter(m=>member.role==="admin"||m.memberId===member.id):[];
   const channelIntegrations=permitted&&member?(state.channelIntegrations?.[member.id]||[]).map(c=>({channel:c.channel,enabled:c.enabled,configured:Boolean(c.apiKey),apiKeyHint:c.apiKey?`••••${c.apiKey.slice(-4)}`:"",vendorId:c.vendorId||"",updatedAt:c.updatedAt})):[];
   const walletTransactions=member?(state.walletTransactions||[]).filter(t=>t.memberId===member.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[];
-  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:isTossConfigured(),notificationReady:{email:false,kakao:false,sms:false}};
+  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:isTossConfigured(),coupangStaticIps:getCoupangStaticIps(),coupangProxyReady:Boolean(getCoupangProxyUrl()),notificationReady:{email:false,kakao:false,sms:false}};
 }
 export async function GET(){try{const member=await currentMember();return NextResponse.json(snapshot(await commerceAccess(),member),{headers:{"Cache-Control":"no-store"}});}catch(error){return failure(error);}}
 function failure(error:unknown){return NextResponse.json({error:error instanceof CommerceError?error.message:"서비스 요청을 처리하지 못했습니다. 다시 확인해주세요."},{status:error instanceof CommerceError?error.status:503});}

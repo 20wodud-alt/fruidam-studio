@@ -35,6 +35,7 @@ export function MypageView() {
   const [vendorIdInput, setVendorIdInput] = useState("");
   const [savingChannel, setSavingChannel] = useState(false);
   const [testingChannel, setTestingChannel] = useState<ChannelId | null>(null);
+  const [coupangStaticIps, setCoupangStaticIps] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [notifyLocal, setNotifyLocal] = useState(false);
   const [walletLogs, setWalletLogs] = useState<WalletTransaction[]>([]);
@@ -71,6 +72,7 @@ export function MypageView() {
         setClaims(Array.isArray(d.claims) ? d.claims : []);
         setPaymentReady(Boolean(d.paymentReady));
         if (Array.isArray(d.channelIntegrations)) setIntegrations(d.channelIntegrations);
+        if (Array.isArray(d.coupangStaticIps)) setCoupangStaticIps(d.coupangStaticIps);
         if (Array.isArray(d.walletTransactions)) setWalletLogs(d.walletTransactions);
       })
       .catch(() => setMember(null));
@@ -508,6 +510,37 @@ export function MypageView() {
                         </div>
                         {isEditing && (
                           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, paddingTop: 10, borderTop: "1px solid var(--fd-line)" }}>
+                            {ch.id === "coupang" && (
+                              <div style={{ padding: "8px 10px", borderRadius: 6, background: "#f4f7f3", border: "1px solid #d5ddd3", fontSize: 12, lineHeight: 1.5, color: "#2c4134" }}>
+                                {coupangStaticIps.length > 0 ? (
+                                  <>
+                                    <strong>쿠팡 Wing 등록용 산지훅 고정 IP</strong>
+                                    <div style={{ marginTop: 4, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                                      {coupangStaticIps.map(ip => (
+                                        <button
+                                          key={ip}
+                                          type="button"
+                                          onClick={() => {
+                                            void navigator.clipboard?.writeText(ip);
+                                            setToast(`고정 IP ${ip} 복사됨`);
+                                          }}
+                                          style={{ padding: "2px 8px", borderRadius: 4, border: "1px solid #b8c7b5", background: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                                        >
+                                          {ip} 복사
+                                        </button>
+                                      ))}
+                                    </div>
+                                    <div style={{ marginTop: 4, color: "#556159" }}>
+                                      쿠팡 Wing &gt; 판매자정보 &gt; 추가판매정보 &gt; 자체개발(직접입력)의 IP 주소에 위 주소를 모두 추가해주세요.
+                                    </div>
+                                  </>
+                                ) : (
+                                  <span>
+                                    쿠팡 Wing &gt; 판매자정보 &gt; 추가판매정보에서 허용 IP 등록이 필요합니다. (운영자 고정 IP 프록시 연결 후 자동 표시됩니다.)
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             <input type="password" placeholder={ch.id === "coupang" ? "Access Key (쿠팡 필수)" : "API Key (필수)"} value={apiKeyInput} onChange={e => setApiKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
                             <input type="password" placeholder={ch.id === "coupang" ? "Secret Key (쿠팡 필수)" : "Secret Key (선택)"} value={secretKeyInput} onChange={e => setSecretKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
                             <input placeholder={ch.id === "coupang" ? "업체코드 Vendor ID (예: A00123456)" : "업체/판매자 코드 (선택)"} value={vendorIdInput} onChange={e => setVendorIdInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />

@@ -75,6 +75,7 @@
     - `components/mypage-view.tsx`: 쿠팡 전용 입력 안내(`Access Key`, `Secret Key`, `업체코드 Vendor ID`) 및 **`연동 테스트`** 버튼 추가, 대표자명 예시를 `예: 홍길동`으로 교체
     - `components/signup-business-fields.tsx`: 실사업자·실명·상세주소 placeholder를 범용 예시(`123-45-67890`, `홍길동`, `동·층·호`)로 교체
     - `components/order-management-page.tsx`: `채널 주문 → 쿠팡` **`조회`** 실시간 테이블 표시, 검색 필터, **`엑셀 다운로드`**(UTF-8 CSV) 연결
+    - 고정 IP 프록시 지원 추가: `lib/coupang-api.ts`에 `COUPANG_PROXY_URL` / `FIXIE_URL` / `QUOTAGUARDSTATIC_URL` 자동 경유(외부 패키지 없음) 및 403/401 상세 사유 표시 추가. `app/api/commerce/route.ts` · `components/mypage-view.tsx`에서 `COUPANG_STATIC_IPS` 기반 **쿠팡 Wing 등록용 고정 IP 복사 버튼** UI 지원
     - 행정 메모: 홈택스 사업자 소재지 정정 재신청 접수 완료(`234-2026-2-505630781797`, `풍무씨티프라자 2층 202호`). 처리 완료 및 정부24 변경 후 사이트 4개 파일 주소를 상가 주소로 전환 예정. *(사실확인서·현장 사진 등 개인 문서는 Git 외부 보관)*
 
 ---
