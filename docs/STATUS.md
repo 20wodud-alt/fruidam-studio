@@ -69,6 +69,13 @@
    - 홈택스 사업자등록 정정 완료 (`스마트미샵 320-26-01752`, `일반과세자`, `전자상거래 소매 중개업`·`경영 컨설팅업` 반영, 주소는 `경기도 김포시 유현로 200, 120동 1101호(풍무동, 풍무 푸르지오)` 유지)
    - 정부24 통신판매업 변경신고 접수 완료 (`20261223-47146122`, `sanjihook.com` 도메인 추가, 주소·이메일 기존 유지, `처리중`)
    - 사이트 주소 일치화: 푸터(`components/service-footer.tsx`), 거래명세서(`components/mypage-statements.tsx`), 이용약관(`app/terms/page.tsx`), 개인정보처리방침(`app/privacy/page.tsx`) 주소를 사업자등록증과 동일한 `경기도 김포시 유현로 200, 120동 1101호(풍무동, 풍무 푸르지오)`로 통일
+10. **쿠팡 Wing Open API 실제 주문 조회 연동 · 예시 문구 정리 (2026-12-23)**
+    - `lib/coupang-api.ts` 신규: 쿠팡 Wing 공식 HMAC-SHA256(`CEA`) 서명, `ordersheets` 조회(최대 31일 범위 자동 제한·상태별 조회·페이지네이션·한국어 오류 매핑)
+    - `app/api/channels/coupang/orders/route.ts` 신규: 로그인 계정별(`member.id`) 분리된 쿠팡 키로만 주문 조회
+    - `components/mypage-view.tsx`: 쿠팡 전용 입력 안내(`Access Key`, `Secret Key`, `업체코드 Vendor ID`) 및 **`연동 테스트`** 버튼 추가, 대표자명 예시를 `예: 홍길동`으로 교체
+    - `components/signup-business-fields.tsx`: 실사업자·실명·상세주소 placeholder를 범용 예시(`123-45-67890`, `홍길동`, `동·층·호`)로 교체
+    - `components/order-management-page.tsx`: `채널 주문 → 쿠팡` **`조회`** 실시간 테이블 표시, 검색 필터, **`엑셀 다운로드`**(UTF-8 CSV) 연결
+    - 행정 메모: 홈택스 사업자 소재지 정정 재신청 접수 완료(`234-2026-2-505630781797`, `풍무씨티프라자 2층 202호`). 처리 완료 및 정부24 변경 후 사이트 4개 파일 주소를 상가 주소로 전환 예정. *(사실확인서·현장 사진 등 개인 문서는 Git 외부 보관)*
 
 ---
 

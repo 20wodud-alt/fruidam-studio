@@ -34,6 +34,7 @@ export function MypageView() {
   const [secretKeyInput, setSecretKeyInput] = useState("");
   const [vendorIdInput, setVendorIdInput] = useState("");
   const [savingChannel, setSavingChannel] = useState(false);
+  const [testingChannel, setTestingChannel] = useState<ChannelId | null>(null);
   const [toast, setToast] = useState("");
   const [notifyLocal, setNotifyLocal] = useState(false);
   const [walletLogs, setWalletLogs] = useState<WalletTransaction[]>([]);
@@ -468,6 +469,29 @@ export function MypageView() {
                           }}>
                             {isEditing ? "닫기" : saved?.configured ? "키 변경" : "API 키 등록"}
                           </button>
+                          {saved?.configured && ch.id === "coupang" && (
+                            <button
+                              type="button"
+                              className="fd-button small outline"
+                              disabled={testingChannel === ch.id}
+                              onClick={async () => {
+                                setTestingChannel(ch.id);
+                                try {
+                                  const r = await fetch("/api/channels/coupang/orders", { cache: "no-store" });
+                                  const d = await r.json();
+                                  if (!r.ok) throw new Error(d.error || "연동 테스트에 실패했습니다.");
+                                  const count = Array.isArray(d.orders) ? d.orders.length : 0;
+                                  setToast(`쿠팡 연결 성공 · ${d.range?.start || ""} ~ ${d.range?.end || ""} 주문 ${count}건 확인`);
+                                } catch (e) {
+                                  setToast(e instanceof Error ? e.message : "쿠팡 연동 테스트에 실패했습니다.");
+                                } finally {
+                                  setTestingChannel(null);
+                                }
+                              }}
+                            >
+                              {testingChannel === ch.id ? "확인 중..." : "연동 테스트"}
+                            </button>
+                          )}
                           {saved?.configured && (
                             <button type="button" className="fd-text-link" disabled={savingChannel} onClick={async () => {
                               setSavingChannel(true);
@@ -484,9 +508,9 @@ export function MypageView() {
                         </div>
                         {isEditing && (
                           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, paddingTop: 10, borderTop: "1px solid var(--fd-line)" }}>
-                            <input type="password" placeholder="API Key (필수)" value={apiKeyInput} onChange={e => setApiKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
-                            <input type="password" placeholder="Secret Key (선택)" value={secretKeyInput} onChange={e => setSecretKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
-                            <input placeholder="업체/판매자 코드 (선택)" value={vendorIdInput} onChange={e => setVendorIdInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
+                            <input type="password" placeholder={ch.id === "coupang" ? "Access Key (쿠팡 필수)" : "API Key (필수)"} value={apiKeyInput} onChange={e => setApiKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
+                            <input type="password" placeholder={ch.id === "coupang" ? "Secret Key (쿠팡 필수)" : "Secret Key (선택)"} value={secretKeyInput} onChange={e => setSecretKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
+                            <input placeholder={ch.id === "coupang" ? "업체코드 Vendor ID (예: A00123456)" : "업체/판매자 코드 (선택)"} value={vendorIdInput} onChange={e => setVendorIdInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
                             <button type="button" className="fd-button small" disabled={savingChannel || !apiKeyInput.trim()} onClick={async () => {
                               setSavingChannel(true);
                               try {
@@ -523,7 +547,7 @@ export function MypageView() {
             </div>
             <form className="fd-form" onSubmit={e => { e.preventDefault(); void submitWalletRequest(); }}>
               <label>신청 금액 (원)<input type="text" inputMode="numeric" required placeholder="예: 100,000" value={walletAmount ? Number(walletAmount).toLocaleString("ko-KR") : ""} onChange={e => { const digits = e.target.value.replace(/[^0-9]/g, ""); if (digits.length <= 9) setWalletAmount(digits); }} /></label>
-              <label>{walletModal === "charge" ? "입금자명" : "환불 계좌 (은행 / 계좌번호 / 예금주)"}<input required maxLength={120} placeholder={walletModal === "charge" ? "예: 김재영" : "예: 국민 123-456-7890 홍길동"} value={walletExtra} onChange={e => setWalletExtra(e.target.value)} /></label>
+              <label>{walletModal === "charge" ? "입금자명" : "환불 계좌 (은행 / 계좌번호 / 예금주)"}<input required maxLength={120} placeholder={walletModal === "charge" ? "예: 홍길동" : "예: 국민 123-456-7890 홍길동"} value={walletExtra} onChange={e => setWalletExtra(e.target.value)} /></label>
               <p className="fd-caption" style={{ margin: 0 }}>{walletModal === "charge" ? "충전 신청 후 운영자 입금 확인이 완료되면 예치금 잔액에 반영됩니다." : `현재 보유 예치금: ${won(depositBalance)}`}</p>
               {walletModal === "charge" && paymentReady && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>

@@ -249,7 +249,7 @@ export function SignupBusinessFields({
               name="businessNumber"
               maxLength={12}
               inputMode="numeric"
-              placeholder="예: 320-26-01752"
+              placeholder="예: 123-45-67890"
               value={businessNumber}
               onChange={e => {
                 setBusinessNumber(formatBusinessNumber(e.target.value));
@@ -263,7 +263,7 @@ export function SignupBusinessFields({
               name="representative"
               maxLength={60}
               autoComplete="name"
-              placeholder="예: 김재영"
+              placeholder="예: 홍길동"
               value={representative}
               onChange={e => {
                 setRepresentative(e.target.value);
@@ -343,7 +343,7 @@ export function SignupBusinessFields({
           <input
             name="detailAddress"
             maxLength={200}
-            placeholder="상세주소 입력 (예: 2층 202호)"
+            placeholder="상세주소 입력 (동·층·호)"
             value={detailAddress}
             onChange={e => setDetailAddress(e.target.value)}
           />

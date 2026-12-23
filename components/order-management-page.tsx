@@ -8,6 +8,24 @@ import { orderLabels, won, type Member, type OrderStatus, type SupplyOrder } fro
 import { deleteProductMappings, readProductMappings, type ProductMappingEntry } from "@/lib/order-excel";
 import "@/app/commerce.css";
 
+type ChannelOrderRow = {
+  shipmentBoxId: string;
+  orderId: string;
+  orderedAt: string;
+  status: string;
+  statusLabel: string;
+  buyerName: string;
+  receiverName: string;
+  receiverPhone: string;
+  receiverAddress: string;
+  parcelPrintMessage: string;
+  items: { vendorItemId: number; sellerProductName: string; vendorItemName: string; shippingCount: number; orderPrice: number; salesPrice: number }[];
+  totalAmount: number;
+  shippingPrice: number;
+  invoiceNumber: string;
+  deliveryCompanyName: string;
+};
+
 type OrderTab = "history" | "matching" | "channels";
 type DatePreset = "today" | "yesterday" | "7d" | "31d" | "this_month" | "last_month" | "custom";
 const CHANNELS = ["전체", "쿠팡", "11번가", "스마트스토어", "토스쇼핑"] as const;
@@ -63,6 +81,10 @@ export function OrderManagementPage() {
   const [channelStart, setChannelStart] = useState(() => presetDates("31d").start);
   const [channelEnd, setChannelEnd] = useState(() => presetDates("31d").end);
   const [showChannelGuide, setShowChannelGuide] = useState(false);
+  const [coupangOrders, setCoupangOrders] = useState<ChannelOrderRow[]>([]);
+  const [coupangLoading, setCoupangLoading] = useState(false);
+  const [coupangError, setCoupangError] = useState("");
+  const [coupangFetchedAt, setCoupangFetchedAt] = useState("");
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -95,6 +117,84 @@ export function OrderManagementPage() {
     setDatePreset(preset);
     setStartDate(range.start);
     setEndDate(range.end);
+  }
+
+  async function fetchCoupangChannelOrders() {
+    setCoupangLoading(true);
+    setCoupangError("");
+    try {
+      const params = new URLSearchParams({ start: channelStart, end: channelEnd });
+      const r = await fetch(`/api/channels/coupang/orders?${params.toString()}`, { cache: "no-store" });
+      const d = await r.json();
+      if (!r.ok) {
+        const msg = d.error || "쿠팡 주문을 조회하지 못했습니다.";
+        setCoupangError(msg);
+        setToast(msg);
+        return;
+      }
+      const list = Array.isArray(d.orders) ? d.orders : [];
+      setCoupangOrders(list);
+      setCoupangFetchedAt(d.fetchedAt || new Date().toISOString());
+      setToast(`쿠팡 주문 ${list.length}건을 불러왔습니다.`);
+    } catch {
+      const msg = "쿠팡 주문 조회 중 네트워크 오류가 발생했습니다.";
+      setCoupangError(msg);
+      setToast(msg);
+    } finally {
+      setCoupangLoading(false);
+    }
+  }
+
+  const filteredCoupangOrders = useMemo(() => {
+    const q = channelQuery.trim().toLowerCase();
+    if (!q) return coupangOrders;
+    return coupangOrders.filter(o => {
+      const itemText = o.items.map(i => `${i.sellerProductName} ${i.vendorItemName}`).join(" ");
+      return [o.orderId, o.shipmentBoxId, o.buyerName, o.receiverName, o.invoiceNumber, itemText]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [coupangOrders, channelQuery]);
+
+  function downloadCoupangCsv() {
+    if (!filteredCoupangOrders.length) {
+      setToast("다운로드할 쿠팡 주문이 없습니다. 먼저 [조회]를 눌러주세요.");
+      return;
+    }
+    const esc = (v: string | number) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const header = ["주문일시", "주문번호", "배송번호", "상태", "상품명", "옵션", "수량", "결제금액", "구매자", "수취인", "연락처", "배송지", "배송메모", "택배사", "송장번호"];
+    const rows = filteredCoupangOrders.flatMap(o =>
+      (o.items.length ? o.items : [{ sellerProductName: "", vendorItemName: "", shippingCount: 0, orderPrice: o.totalAmount }]).map(item =>
+        [
+          o.orderedAt.replace("T", " ").slice(0, 19),
+          o.orderId,
+          o.shipmentBoxId,
+          o.statusLabel,
+          item.sellerProductName,
+          item.vendorItemName,
+          item.shippingCount,
+          item.orderPrice,
+          o.buyerName,
+          o.receiverName,
+          o.receiverPhone,
+          o.receiverAddress,
+          o.parcelPrintMessage,
+          o.deliveryCompanyName,
+          o.invoiceNumber,
+        ]
+          .map(esc)
+          .join(","),
+      ),
+    );
+    const csv = "\uFEFF" + [header.map(esc).join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sanjihook-coupang-orders-${channelStart}-${channelEnd}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function resetHistoryFilters() {
@@ -408,7 +508,7 @@ export function OrderManagementPage() {
                   <button type="button" className="fd-button small" disabled>발주등록</button>
                   <button type="button" className="fd-button outline small" disabled>송장 전송</button>
                   <button type="button" className="fd-button outline small" disabled>목록에서 제외</button>
-                  <button type="button" className="fd-button outline small" onClick={() => setToast("연동된 채널 주문이 없습니다.")}><Download size={14} /> 엑셀 다운로드</button>
+                  <button type="button" className="fd-button outline small" onClick={downloadCoupangCsv}><Download size={14} /> 엑셀 다운로드</button>
                 </div>
               )}
             </div>
@@ -474,21 +574,121 @@ export function OrderManagementPage() {
                         <input type="date" value={channelEnd} onChange={e => { setChannelPreset("custom"); setChannelEnd(e.target.value); }} />
                       </label>
                     </div>
-                    <button type="button" className="fd-button small outline" onClick={() => setToast("채널 연동 후 주문을 조회할 수 있습니다.")}>조회</button>
+                    <button
+                      type="button"
+                      className="fd-button small"
+                      disabled={coupangLoading}
+                      onClick={() => {
+                        const coupangConfigured = channelIntegrations.some(c => c.channel === "coupang" && c.configured && c.enabled);
+                        if ((channel === "쿠팡" || channel === "전체") && coupangConfigured) {
+                          void fetchCoupangChannelOrders();
+                        } else if (channel === "쿠팡") {
+                          setToast("쿠팡 API 키를 마이페이지 > 연동 관리에서 먼저 등록해주세요.");
+                        } else {
+                          setToast(`${channel} 주문 수집은 준비 중입니다. 현재 쿠팡 API 연동 조회를 지원합니다.`);
+                        }
+                      }}
+                    >
+                      {coupangLoading ? "조회 중..." : "조회"}
+                    </button>
                   </div>
                 </section>
 
-                <div className="fd-panel" style={{ marginTop: 18, padding: "56px 20px", textAlign: "center" }}>
+                <div className="fd-panel" style={{ marginTop: 18, padding: (channel === "쿠팡" || channel === "전체") && (coupangOrders.length > 0 || coupangError) ? "18px 20px" : "56px 20px", textAlign: (channel === "쿠팡" || channel === "전체") && (coupangOrders.length > 0 || coupangError) ? "left" : "center" }}>
                   {(() => {
                     const channelMap: Record<string, string> = { 쿠팡: "coupang", 스마트스토어: "smartstore", "11번가": "11st", 토스쇼핑: "toss" };
+                    const isCoupangView = channel === "쿠팡" || channel === "전체";
+                    const coupangConfigured = channelIntegrations.some(c => c.channel === "coupang" && c.configured && c.enabled);
                     const activeCount = channel === "전체" ? channelIntegrations.filter(c => c.configured && c.enabled).length : channelIntegrations.filter(c => c.channel === channelMap[channel] && c.configured && c.enabled).length;
+                    if (isCoupangView && coupangError) {
+                      return (
+                        <div style={{ padding: "12px 14px", borderRadius: 8, background: "#fff5f3", border: "1px solid #f0c9c0", color: "#8c3020", fontSize: 14, lineHeight: 1.55 }}>
+                          <strong style={{ display: "block", marginBottom: 4 }}>쿠팡 주문 조회 실패</strong>
+                          <span>{coupangError}</span>
+                          <div style={{ marginTop: 10 }}>
+                            <a className="fd-text-link" href="/mypage?tab=integrations">마이페이지 &gt; 연동 관리 확인하기</a>
+                          </div>
+                        </div>
+                      );
+                    }
+                    if (isCoupangView && coupangOrders.length > 0) {
+                      return (
+                        <>
+                          <div className="fd-between" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+                            <strong style={{ fontSize: 14, color: "#203f30" }}>
+                              쿠팡 수집 주문 {filteredCoupangOrders.length}건
+                              {filteredCoupangOrders.length !== coupangOrders.length ? ` (전체 ${coupangOrders.length}건)` : ""}
+                            </strong>
+                            {coupangFetchedAt && (
+                              <span className="fd-caption">최근 조회: {new Date(coupangFetchedAt).toLocaleString("ko-KR")}</span>
+                            )}
+                          </div>
+                          <div style={{ overflowX: "auto" }}>
+                            <table className="fd-order-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                              <thead>
+                                <tr style={{ borderBottom: "1px solid #dfe5dd", textAlign: "left", color: "#4a574f" }}>
+                                  <th style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>주문일시</th>
+                                  <th style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>주문번호</th>
+                                  <th style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>상태</th>
+                                  <th style={{ padding: "10px 8px" }}>상품 / 옵션</th>
+                                  <th style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>수량</th>
+                                  <th style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>결제금액</th>
+                                  <th style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>수취인</th>
+                                  <th style={{ padding: "10px 8px" }}>배송지 / 송장</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {filteredCoupangOrders.map(o => (
+                                  <tr key={o.shipmentBoxId || o.orderId} style={{ borderBottom: "1px solid #edf1eb", verticalAlign: "top" }}>
+                                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap", color: "#556159" }}>{o.orderedAt.replace("T", " ").slice(0, 16)}</td>
+                                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
+                                      <div style={{ fontWeight: 600 }}>{o.orderId}</div>
+                                      {o.shipmentBoxId && <div className="fd-caption">배송 {o.shipmentBoxId}</div>}
+                                    </td>
+                                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
+                                      <span className="fd-status approved">{o.statusLabel}</span>
+                                    </td>
+                                    <td style={{ padding: "10px 8px", minWidth: 200 }}>
+                                      {o.items.map((item, idx) => (
+                                        <div key={`${item.vendorItemId}-${idx}`} style={{ marginBottom: idx < o.items.length - 1 ? 4 : 0 }}>
+                                          <div style={{ fontWeight: 600, color: "#1f2e25" }}>{item.sellerProductName || "상품명 없음"}</div>
+                                          {item.vendorItemName && <div className="fd-caption">{item.vendorItemName}</div>}
+                                        </div>
+                                      ))}
+                                    </td>
+                                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
+                                      {o.items.reduce((sum, i) => sum + i.shippingCount, 0)}
+                                    </td>
+                                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap", fontWeight: 600 }}>{won(o.totalAmount)}</td>
+                                    <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
+                                      <div>{o.receiverName}</div>
+                                      {o.receiverPhone && <div className="fd-caption">{o.receiverPhone}</div>}
+                                    </td>
+                                    <td style={{ padding: "10px 8px", minWidth: 180 }}>
+                                      <div>{o.receiverAddress}</div>
+                                      {o.invoiceNumber && (
+                                        <div className="fd-caption">{o.deliveryCompanyName} {o.invoiceNumber}</div>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
+                      );
+                    }
                     if (activeCount > 0) {
                       return (
                         <>
                           <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>
                             {channel === "전체" ? `연동된 판매 채널 ${activeCount}곳` : `${channel} API 연동이 등록되어 있습니다.`}
                           </p>
-                          <p className="fd-caption" style={{ margin: "0 0 12px" }}>수집된 신규 주문이 아직 없습니다. 연동 설정은 마이페이지 &gt; 연동 관리에서 수정할 수 있습니다.</p>
+                          <p className="fd-caption" style={{ margin: "0 0 12px" }}>
+                            {isCoupangView && coupangConfigured
+                              ? (coupangFetchedAt ? "해당 기간에 수집된 쿠팡 주문이 없습니다." : "상단 [조회] 버튼을 눌러 쿠팡 Wing 주문을 실시간으로 불러오세요.")
+                              : "수집된 신규 주문이 아직 없습니다. 연동 설정은 마이페이지 > 연동 관리에서 수정할 수 있습니다."}
+                          </p>
                           <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>마이페이지 &gt; 연동 관리 확인하기</a>
                         </>
                       );
