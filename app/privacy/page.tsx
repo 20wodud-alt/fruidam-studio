@@ -178,7 +178,7 @@ export default function PrivacyPage() {
               <br />
               <strong>개인정보 보호책임자</strong>: 김재영 (대표) · 상호: 스마트미샵
               <br />
-              <strong>주소</strong>: 경기도 김포시 풍무1로 65-1, 풍무씨티프라자 2층 202호
+              <strong>주소</strong>: 경기도 김포시 유현로 200, 120동 1101호(풍무동, 풍무 푸르지오)
               <br />
               <strong>전화</strong>: 010-4137-0010 · <strong>이메일</strong>: cs@sanjihook.com
             </p>
