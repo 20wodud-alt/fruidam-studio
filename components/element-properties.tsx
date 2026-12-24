@@ -2,31 +2,34 @@
 import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Eye, EyeOff, FlipHorizontal2, Italic, RotateCcw, Trash2, Underline } from "lucide-react";
 import { FontSizeControl } from "./font-size-control";
 import { fontCatalog } from "@/lib/fonts";
-import { elementNames, elementText } from "@/lib/element-style";
+import { bodyItemIndex, elementNames, elementText, updateBodyItem } from "@/lib/element-style";
 import type { PhotoFormat, Section, TextFormat } from "@/lib/studio";
 
 type Props = { section: Section; target: string; onUpdate: (patch: Partial<Section>) => void; onTarget: (target: string) => void; onDuplicate: () => void; onDelete: () => void };
 export function ElementProperties({ section, target, onUpdate, onTarget, onDuplicate, onDelete }: Props) {
   const extra = section.elements?.find(e => `extra:${e.id}` === target);
-  const isText = ["title", "body", "kicker"].includes(target) || (extra && extra.type !== "divider" && extra.type !== "image");
+  const bodyIdx = bodyItemIndex(target);
+  const isText = ["title", "body", "kicker"].includes(target) || bodyIdx !== null || (extra && extra.type !== "divider" && extra.type !== "image");
   const isImage = target === "image" || extra?.type === "image";
-  const textFormat: TextFormat = extra?.format || (target === "title" ? section.format?.title : target === "body" ? section.format?.body : section.format?.kicker) || {};
+  const formatKey = bodyIdx !== null ? "body" : target;
+  const textFormat: TextFormat = extra?.format || (formatKey === "title" ? section.format?.title : formatKey === "body" ? section.format?.body : section.format?.kicker) || {};
   const photo = (extra?.type === "image" ? extra.photoFormat : section.format?.image) || {};
   function setText(patch: Partial<TextFormat>) {
     if (extra) onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, format: { ...e.format, ...patch } } : e) });
-    else onUpdate({ format: { ...section.format, [target]: { ...textFormat, ...patch } } });
+    else onUpdate({ format: { ...section.format, [formatKey]: { ...textFormat, ...patch } } });
   }
   function setPhoto(patch: Partial<PhotoFormat>) { if(patch.width!==undefined)patch={...patch,widthPx:undefined}; if (extra?.type === "image") onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, photoFormat: { ...photo, ...patch } } : e) }); else onUpdate({ format: { ...section.format, image: { ...photo, ...patch } } }); }
   function setValue(text: string) {
     if (extra) onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, text } : e) });
+    else if (bodyIdx !== null) onUpdate({ body: updateBodyItem(section, bodyIdx, text) });
     else onUpdate({ [target]: text });
   }
   function reset() {
     if (extra) onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, format: undefined, photoFormat: undefined, background: undefined, shape: undefined } : e) });
     else if (target === "section") onUpdate({ format: { ...section.format, background: undefined, padding: undefined } });
-    else onUpdate({ format: { ...section.format, [target]: undefined } });
+    else onUpdate({ format: { ...section.format, [formatKey]: undefined } });
   }
-  const label = extra ? (extra.type === "image" ? "추가 사진" : extra.type === "badge" ? "배지" : extra.type === "divider" ? "구분선" : "추가 텍스트") : elementNames[target] || "페이지";
+  const label = extra ? (extra.type === "image" ? "추가 사진" : extra.type === "badge" ? "배지" : extra.type === "divider" ? "구분선" : "추가 텍스트") : bodyIdx !== null ? `항목 ${bodyIdx + 1}` : elementNames[target] || "페이지";
   return <div className="element-properties"><div className="ep-heading"><span className="ep-selection-dot" /><strong>{label} 선택됨</strong><button aria-label="선택 요소 스타일 초기화" title="스타일 초기화" onClick={reset}><RotateCcw size={12} /></button></div>
     <div className="ep-targets">{["title", "kicker", "body", "image", "section"].map(key => <button className={target === key ? "selected" : ""} key={key} onClick={() => onTarget(key)}>{({ title: "제목", kicker: "서브", body: "본문", image: "사진", section: "페이지" })[key]}</button>)}</div>
     {target !== "section" && <><Range label="회전" value={(isImage ? photo : textFormat).rotation || 0} min={-180} max={180} suffix="°" onChange={rotation => isImage ? setPhoto({rotation}) : setText({rotation})} /><label className="ai-toggle"><input type="checkbox" checked={Boolean((isImage ? photo : textFormat).locked)} onChange={e => isImage ? setPhoto({locked:e.target.checked}) : setText({locked:e.target.checked})} />위치·크기 잠금</label></>}
@@ -37,7 +40,7 @@ export function ElementProperties({ section, target, onUpdate, onTarget, onDupli
       <Range label="줄 간격" value={textFormat.lineHeight ?? 1.7} min={.8} max={3} step={.1} onChange={lineHeight => setText({ lineHeight })} />
       <Range label="자간" value={textFormat.letterSpacing ?? 0} min={-5} max={15} step={.5} suffix="px" onChange={letterSpacing => setText({ letterSpacing })} />
       {extra?.type === "badge" && <><ColorField label="배지 배경색" value={extra.background || "#426c4c"} onChange={background => onUpdate({ elements: section.elements?.map(e => e.id === extra.id ? { ...e, background } : e) })} /><label className="ep-field"><span>배지 모양</span><select aria-label="배지 모양" value={extra.shape || "pill"} onChange={e => onUpdate({ elements: section.elements?.map(item => item.id === extra.id ? { ...item, shape: e.target.value as "pill" | "circle" | "box" } : item) })}><option value="pill">둥근 배지</option><option value="circle">원형 도장</option><option value="box">사각 카드</option></select></label></>}
-      <div className="ep-actions"><button onClick={() => setText({ hidden: !textFormat.hidden })}>{textFormat.hidden ? <Eye size={12} /> : <EyeOff size={12} />}{textFormat.hidden ? "표시" : "숨기기"}</button><button onClick={onDuplicate}><Copy size={12} />복제</button>{extra && <button onClick={onDelete}><Trash2 size={12} />삭제</button>}</div>
+      <div className="ep-actions"><button onClick={() => setText({ hidden: !textFormat.hidden })}>{textFormat.hidden ? <Eye size={12} /> : <EyeOff size={12} />}{textFormat.hidden ? "표시" : "숨기기"}</button><button onClick={onDuplicate}><Copy size={12} />{bodyIdx !== null ? "항목 추가" : "복제"}</button>{(extra || bodyIdx !== null) && <button onClick={onDelete}><Trash2 size={12} />삭제</button>}</div>
     </>}
     {isImage && <><p className="ep-help">사진을 클릭하면 이 도구가 열려요. 자르기 영역은 높이와 맞춤 방식으로 조절해보세요.</p><Range label="사진 높이" value={photo.height ?? (extra ? 400 : section.kind === "hero" ? 740 : 410)} min={100} max={8000} step={10} suffix="px" onChange={height => setPhoto({ height })} /><label className="ep-field"><span>사진 너비 (px)</span><input aria-label="사진 너비 픽셀" type="number" min={20} max={860} value={photo.widthPx ?? ""} placeholder="자동" onChange={e=>{const n=Number(e.target.value);if(!e.target.value)setPhoto({widthPx:undefined});else if(n>=20&&n<=860)setPhoto({widthPx:n});}}/></label><Range label="사진 너비" value={photo.width ?? 100} min={20} max={100} suffix="%" onChange={width => setPhoto({ width })} /><Range label="모서리 둥글기" value={photo.radius ?? 0} min={0} max={250} suffix="px" onChange={radius => setPhoto({ radius })} /><div className="ep-two"><label className="ep-field"><span>사진 맞춤</span><select aria-label="사진 맞춤" value={photo.fit || "cover"} onChange={e => setPhoto({ fit: e.target.value as PhotoFormat["fit"] })}><option value="cover">채우기 · 자르기</option><option value="contain">전체 보이기</option></select></label><label className="ep-field"><span>기준 위치</span><select aria-label="사진 기준 위치" value={photo.position || "center"} onChange={e => setPhoto({ position: e.target.value as PhotoFormat["position"] })}><option value="top">위쪽</option><option value="center">가운데</option><option value="bottom">아래쪽</option></select></label></div><Range label="밝기" value={photo.brightness ?? 100} min={0} max={200} suffix="%" onChange={brightness => setPhoto({ brightness })} /><Range label="대비" value={photo.contrast ?? 100} min={0} max={200} suffix="%" onChange={contrast => setPhoto({ contrast })} /><Range label="채도" value={photo.saturation ?? 100} min={0} max={200} suffix="%" onChange={saturation => setPhoto({ saturation })} /><Range label="불투명도" value={photo.opacity ?? 100} min={10} max={100} suffix="%" onChange={opacity => setPhoto({ opacity })} /><div className="ep-actions"><button className={photo.flip ? "selected" : ""} onClick={() => setPhoto({ flip: !photo.flip })}><FlipHorizontal2 size={13} />좌우 반전</button><button onClick={() => setPhoto({ hidden: !photo.hidden })}>{photo.hidden ? <Eye size={12} /> : <EyeOff size={12} />}{photo.hidden ? "사진 표시" : "사진 숨기기"}</button></div></>}
     {target === "section" && <><p className="ep-help">캔버스에서 제목·본문·사진을 클릭하면 해당 요소의 세부 도구가 나와요.</p><ColorField label="페이지 배경색" value={section.format?.background || "#ffffff"} onChange={background => onUpdate({ format: { ...section.format, background } })} /><Range label="위아래 여백" value={section.format?.padding ?? 55} min={0} max={160} suffix="px" onChange={padding => onUpdate({ format: { ...section.format, padding } })} /></>}

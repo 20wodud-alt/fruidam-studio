@@ -1,0 +1,40 @@
+import { BrandLogo } from "@/components/brand-logo";
+import "@/app/commerce.css";
+
+export function ServiceFooter() {
+  return (
+    <footer className="fd-footer-wrap">
+      <div className="fd-footer-inner fd-container">
+        <div className="fd-footer-top">
+          <div className="fd-footer-brand">
+            <BrandLogo compact />
+            <p>산지의 신선함이, 가장 어울리는 이야기로 닿는 곳.</p>
+          </div>
+          <nav className="fd-footer-links" aria-label="하단 메뉴">
+            <a href="/about">산지훅 이야기</a>
+            <a href="/catalog">공급상품</a>
+            <a href="/pricing">요금제</a>
+            <a href="/supplier">판매자 입점</a>
+            <a href="/admin">운영 관리</a>
+          </nav>
+        </div>
+
+        <div className="fd-footer-biz">
+          <p>스마트미샵 | 대표 김재영</p>
+          <p>사업자등록번호 320-26-01752 | 통신판매업신고 제 2024-경기김포-8663 호</p>
+          <p>경기도 김포시 유현로 200, 120동 1101호(풍무동, 풍무 푸르지오)</p>
+          <p>Tel. 010-4137-0010 | E. cs@sanjihook.com</p>
+        </div>
+
+        <div className="fd-footer-bottom">
+          <small>© {new Date().getFullYear()} SANJIHOOK · 스마트미샵. All rights reserved.</small>
+          <div className="fd-footer-legal">
+            <a href="/terms">이용약관</a>
+            <span aria-hidden="true">|</span>
+            <a href="/privacy">개인정보처리방침</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
