@@ -73,9 +73,11 @@ export function getCoupangStaticIps(): string[] {
     .filter(Boolean);
 }
 
-async function httpsGetViaProxy(
+async function httpsRequestViaProxy(
   targetUrl: string,
+  method: "GET" | "POST" | "PUT",
   headers: Record<string, string>,
+  body: string | undefined,
   proxyUrlStr: string,
   timeoutMs = 15_000,
 ): Promise<{ status: number; text: string }> {
@@ -140,13 +142,18 @@ async function httpsGetViaProxy(
         servername: targetHost,
       });
 
+      const reqHeaders: Record<string, string> = { ...headers };
+      if (body !== undefined) {
+        reqHeaders["Content-Length"] = String(Buffer.byteLength(body, "utf8"));
+      }
+
       const req = https.request(
         {
           hostname: targetHost,
           port: targetPort,
           path: `${target.pathname}${target.search}`,
-          method: "GET",
-          headers,
+          method,
+          headers: reqHeaders,
           createConnection: () => tlsSocket,
         },
         apiRes => {
@@ -166,11 +173,87 @@ async function httpsGetViaProxy(
       req.on("error", err => {
         done(() => reject(err));
       });
+      if (body !== undefined) req.write(body, "utf8");
       req.end();
     });
 
     connectReq.end();
   });
+}
+
+type CoupangCreds = {
+  vendorId: string;
+  accessKey: string;
+  secretKey: string;
+};
+
+async function coupangRequest<T = Record<string, unknown>>(params: {
+  creds: CoupangCreds;
+  method: "GET" | "POST" | "PUT";
+  path: string;
+  query?: string;
+  body?: unknown;
+}): Promise<T> {
+  const query = params.query || "";
+  const authorization = signHeader({
+    method: params.method,
+    path: params.path,
+    query,
+    accessKey: params.creds.accessKey,
+    secretKey: params.creds.secretKey,
+  });
+  const targetUrl = `${BASE_URL}${params.path}${query ? `?${query}` : ""}`;
+  const reqHeaders: Record<string, string> = {
+    Authorization: authorization,
+    "Content-Type": "application/json;charset=UTF-8",
+  };
+  const bodyStr = params.body !== undefined ? JSON.stringify(params.body) : undefined;
+  const proxyUrl = getCoupangProxyUrl();
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15_000);
+  try {
+    let status = 502;
+    let text = "";
+    if (proxyUrl) {
+      const proxied = await httpsRequestViaProxy(targetUrl, params.method, reqHeaders, bodyStr, proxyUrl, 15_000);
+      status = proxied.status;
+      text = proxied.text;
+    } else {
+      const res = await fetch(targetUrl, {
+        method: params.method,
+        headers: reqHeaders,
+        body: bodyStr,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      status = res.status;
+      text = await res.text();
+    }
+    let payload: Record<string, unknown> = {};
+    try {
+      payload = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      payload = { message: text.slice(0, 200) };
+    }
+    const code = payload.code;
+    const isCodeError = code !== undefined && code !== 200 && code !== "SUCCESS";
+    if (status < 200 || status >= 300 || isCodeError) {
+      throw new CoupangApiError(
+        friendlyCoupangError(status, String(payload.message || "")),
+        status === 401 || status === 403 ? 400 : 502,
+      );
+    }
+    return payload as T;
+  } catch (error) {
+    if (error instanceof CoupangApiError) throw error;
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new CoupangApiError("쿠팡 API 응답 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.", 504);
+    }
+    throw new CoupangApiError("쿠팡 API 서버에 연결하지 못했습니다.", 502);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function coupangDatetime(date = new Date()): string {
@@ -288,67 +371,17 @@ async function fetchStatusPage(params: {
     status: params.status,
   });
   if (params.nextToken) search.set("nextToken", params.nextToken);
-  const query = search.toString();
 
-  const authorization = signHeader({
+  const payload = await coupangRequest<{ data?: RawOrderSheet[]; nextToken?: string }>({
+    creds: { vendorId: params.vendorId, accessKey: params.accessKey, secretKey: params.secretKey },
     method: "GET",
     path,
-    query,
-    accessKey: params.accessKey,
-    secretKey: params.secretKey,
+    query: search.toString(),
   });
-
-  const targetUrl = `${BASE_URL}${path}?${query}`;
-  const reqHeaders = {
-    Authorization: authorization,
-    "Content-Type": "application/json;charset=UTF-8",
+  return {
+    data: Array.isArray(payload.data) ? payload.data : [],
+    nextToken: typeof payload.nextToken === "string" && payload.nextToken ? payload.nextToken : undefined,
   };
-  const proxyUrl = getCoupangProxyUrl();
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-  try {
-    let status = 502;
-    let text = "";
-    if (proxyUrl) {
-      const proxied = await httpsGetViaProxy(targetUrl, reqHeaders, proxyUrl, 15_000);
-      status = proxied.status;
-      text = proxied.text;
-    } else {
-      const res = await fetch(targetUrl, {
-        method: "GET",
-        headers: reqHeaders,
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      status = res.status;
-      text = await res.text();
-    }
-    let payload: { code?: number; message?: string; data?: RawOrderSheet[]; nextToken?: string } = {};
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      payload = { message: text.slice(0, 200) };
-    }
-    if (status < 200 || status >= 300 || (payload.code && payload.code !== 200)) {
-      throw new CoupangApiError(
-        friendlyCoupangError(status, payload.message || ""),
-        status === 401 || status === 403 ? 400 : 502,
-      );
-    }
-    return {
-      data: Array.isArray(payload.data) ? payload.data : [],
-      nextToken: typeof payload.nextToken === "string" && payload.nextToken ? payload.nextToken : undefined,
-    };
-  } catch (error) {
-    if (error instanceof CoupangApiError) throw error;
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new CoupangApiError("쿠팡 API 응답 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.", 504);
-    }
-    throw new CoupangApiError("쿠팡 API 서버에 연결하지 못했습니다.", 502);
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 export async function fetchCoupangOrders(params: {
@@ -418,4 +451,426 @@ export async function fetchCoupangOrders(params: {
 
   const orders = [...seen.values()].sort((a, b) => b.orderedAt.localeCompare(a.orderedAt));
   return { orders, range, fetchedAt: new Date().toISOString() };
+}
+
+// --- Claims (반품·교환) ---
+
+export type CoupangClaimRow = {
+  id: string;
+  kind: "return" | "exchange";
+  kindLabel: string;
+  orderId: string;
+  receiptId: string;
+  status: string;
+  statusLabel: string;
+  reason: string;
+  productName: string;
+  optionName: string;
+  quantity: number;
+  requesterName: string;
+  createdAt: string;
+};
+
+const RETURN_STATUS_LABELS: Record<string, string> = {
+  RU: "출고중지요청",
+  UC: "반품접수",
+  CC: "반품완료",
+  PR: "쿠팡확인요청",
+  RELEASE_STOP_UNCHECKED: "출고중지미확인",
+  RETURNS_UNCHECKED: "반품접수",
+  VENDOR_WAREHOUSE_CONFIRM: "입고완료",
+  REQUEST_COUPANG_CHECK: "쿠팡확인요청",
+  RETURNS_COMPLETED: "반품완료",
+};
+
+const EXCHANGE_STATUS_LABELS: Record<string, string> = {
+  RECEIPT: "교환접수",
+  PROGRESS: "진행중",
+  SUCCESS: "교환완료",
+  REJECT: "교환거부",
+  CANCEL: "교환취소",
+};
+
+type RawReturnRequest = {
+  receiptId?: number | string;
+  orderId?: number | string;
+  receiptStatus?: string;
+  cancelReason?: string;
+  cancelReasonCategory1?: string;
+  requesterName?: string;
+  createdAt?: string;
+  returnItems?: Array<{
+    vendorItemName?: string;
+    sellerProductName?: string;
+    cancelCount?: number;
+  }>;
+};
+
+type RawExchangeRequest = {
+  exchangeId?: number | string;
+  orderId?: number | string;
+  exchangeStatus?: string;
+  reason?: string;
+  requesterName?: string;
+  createdAt?: string;
+  exchangeItemDtoV1s?: Array<{
+    originalVendorItemName?: string;
+    originalSellerProductName?: string;
+    quantity?: number;
+  }>;
+};
+
+export async function fetchCoupangClaims(params: {
+  vendorId: string;
+  accessKey: string;
+  secretKey: string;
+  start: string;
+  end: string;
+  kind?: "all" | "return" | "exchange";
+}): Promise<{ claims: CoupangClaimRow[]; range: { start: string; end: string }; fetchedAt: string }> {
+  const range = clampDateRange(params.start, params.end);
+  const creds: CoupangCreds = {
+    vendorId: params.vendorId,
+    accessKey: params.accessKey,
+    secretKey: params.secretKey,
+  };
+  const kind = params.kind || "all";
+  const seen = new Map<string, CoupangClaimRow>();
+
+  if (kind === "all" || kind === "return") {
+    const returnStatuses = ["RU", "UC", "CC", "PR"];
+    for (const status of returnStatuses) {
+      const query = new URLSearchParams({
+        createdAtFrom: range.start,
+        createdAtTo: range.end,
+        cancelType: "RETURN",
+        status,
+        maxPerPage: "50",
+      }).toString();
+      const res = await coupangRequest<{ data?: RawReturnRequest[] }>({
+        creds,
+        method: "GET",
+        path: `/v2/providers/openapi/apis/api/v4/vendors/${encodeURIComponent(params.vendorId)}/returnRequests`,
+        query,
+      });
+      for (const r of Array.isArray(res.data) ? res.data : []) {
+        const item = r.returnItems?.[0];
+        const st = String(r.receiptStatus || status);
+        const receiptId = String(r.receiptId ?? "");
+        const id = `RET-${receiptId || r.orderId}`;
+        seen.set(id, {
+          id,
+          kind: "return",
+          kindLabel: "반품",
+          orderId: String(r.orderId ?? ""),
+          receiptId,
+          status: st,
+          statusLabel: RETURN_STATUS_LABELS[st] || st || "접수",
+          reason: String(r.cancelReason || r.cancelReasonCategory1 || ""),
+          productName: String(item?.sellerProductName || item?.vendorItemName || ""),
+          optionName: String(item?.vendorItemName || ""),
+          quantity: Number(item?.cancelCount || 1),
+          requesterName: String(r.requesterName || ""),
+          createdAt: String(r.createdAt || ""),
+        });
+      }
+    }
+  }
+
+  if (kind === "all" || kind === "exchange") {
+    const exchangeStatuses = ["RECEIPT", "PROGRESS", "SUCCESS"];
+    for (const status of exchangeStatuses) {
+      const query = new URLSearchParams({
+        createdAtFrom: range.start,
+        createdAtTo: range.end,
+        status,
+        maxPerPage: "50",
+      }).toString();
+      try {
+        const res = await coupangRequest<{ data?: RawExchangeRequest[] }>({
+          creds,
+          method: "GET",
+          path: `/v2/providers/openapi/apis/api/v4/vendors/${encodeURIComponent(params.vendorId)}/exchangeRequests`,
+          query,
+        });
+        for (const r of Array.isArray(res.data) ? res.data : []) {
+          const item = r.exchangeItemDtoV1s?.[0];
+          const st = String(r.exchangeStatus || status);
+          const exchangeId = String(r.exchangeId ?? "");
+          const id = `EXC-${exchangeId || r.orderId}`;
+          seen.set(id, {
+            id,
+            kind: "exchange",
+            kindLabel: "교환",
+            orderId: String(r.orderId ?? ""),
+            receiptId: exchangeId,
+            status: st,
+            statusLabel: EXCHANGE_STATUS_LABELS[st] || st || "접수",
+            reason: String(r.reason || ""),
+            productName: String(item?.originalSellerProductName || item?.originalVendorItemName || ""),
+            optionName: String(item?.originalVendorItemName || ""),
+            quantity: Number(item?.quantity || 1),
+            requesterName: String(r.requesterName || ""),
+            createdAt: String(r.createdAt || ""),
+          });
+        }
+      } catch (err) {
+        if (kind === "exchange") throw err;
+      }
+    }
+  }
+
+  const claims = [...seen.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { claims, range, fetchedAt: new Date().toISOString() };
+}
+
+// --- Invoices (송장 전송) ---
+
+const COUPANG_CARRIER_CODES: Record<string, string> = {
+  CJ대한통운: "CJGLS",
+  CJ택배: "CJGLS",
+  대한통운: "CJGLS",
+  한진택배: "HANJIN",
+  한진: "HANJIN",
+  롯데택배: "HYUNDAI",
+  롯데: "HYUNDAI",
+  우체국택배: "EPOST",
+  우체국: "EPOST",
+  로젠택배: "KGB",
+  로젠: "KGB",
+  경동택배: "KDEXP",
+  경동: "KDEXP",
+  대신택배: "DAESIN",
+  대신: "DAESIN",
+  일양로지스: "ILYANG",
+  합동택배: "HDEXP",
+  CU편의점택배: "CVSNET",
+  GS편의점택배: "CVSNET",
+};
+
+export function resolveCoupangCarrierCode(carrierName: string): string {
+  const clean = carrierName.trim();
+  if (!clean) return "CJGLS";
+  if (/^[A-Z0-9_]{3,10}$/.test(clean)) return clean;
+  for (const [key, code] of Object.entries(COUPANG_CARRIER_CODES)) {
+    if (clean.includes(key)) return code;
+  }
+  return "DIRECT";
+}
+
+export type CoupangInvoiceInput = {
+  shipmentBoxId: string;
+  orderId: string;
+  vendorItemId: number;
+  carrier: string;
+  invoiceNumber: string;
+};
+
+export async function uploadCoupangInvoices(params: {
+  vendorId: string;
+  accessKey: string;
+  secretKey: string;
+  invoices: CoupangInvoiceInput[];
+}): Promise<{
+  succeedCount: number;
+  failedCount: number;
+  failures: Array<{ shipmentBoxId: string; message: string }>;
+}> {
+  const body = {
+    vendorId: params.vendorId,
+    orderSheetInvoiceApplyDtos: params.invoices.map(inv => ({
+      shipmentBoxId: Number(inv.shipmentBoxId),
+      orderId: Number(inv.orderId),
+      vendorItemId: Number(inv.vendorItemId),
+      deliveryCompanyCode: resolveCoupangCarrierCode(inv.carrier),
+      invoiceNumber: inv.invoiceNumber.replace(/[^0-9A-Za-z-]/g, ""),
+      splitShipping: false,
+      preSplitShipped: false,
+      estimatedShippingDate: "",
+    })),
+  };
+
+  const res = await coupangRequest<{
+    data?: {
+      succeedCount?: number;
+      failedCount?: number;
+      responseList?: Array<{
+        shipmentBoxId?: number | string;
+        succeed?: boolean;
+        resultMessage?: string;
+      }>;
+    };
+  }>({
+    creds: { vendorId: params.vendorId, accessKey: params.accessKey, secretKey: params.secretKey },
+    method: "POST",
+    path: `/v2/providers/openapi/apis/api/v4/vendors/${encodeURIComponent(params.vendorId)}/orders/invoices`,
+    body,
+  });
+
+  const list = Array.isArray(res.data?.responseList) ? res.data.responseList : [];
+  const failures = list
+    .filter(item => item.succeed === false)
+    .map(item => ({
+      shipmentBoxId: String(item.shipmentBoxId ?? ""),
+      message: String(item.resultMessage || "전송 실패"),
+    }));
+  return {
+    succeedCount: Number(res.data?.succeedCount ?? list.filter(i => i.succeed).length),
+    failedCount: Number(res.data?.failedCount ?? failures.length),
+    failures,
+  };
+}
+
+// --- Seller Products & Inventory/Price/Sold-out (상품·재고) ---
+
+export type CoupangProductItem = {
+  vendorItemId: number;
+  itemName: string;
+  salePrice: number;
+  quantity: number;
+  onSale: boolean;
+};
+
+export type CoupangProductRow = {
+  sellerProductId: string;
+  sellerProductName: string;
+  statusName: string;
+  brand: string;
+  createdAt: string;
+  items: CoupangProductItem[];
+};
+
+type RawSellerProductSummary = {
+  sellerProductId?: number | string;
+  sellerProductName?: string;
+  statusName?: string;
+  brand?: string;
+  createdAt?: string;
+};
+
+type RawSellerProductDetail = {
+  sellerProductId?: number | string;
+  sellerProductName?: string;
+  statusName?: string;
+  brand?: string;
+  createdAt?: string;
+  items?: Array<{
+    vendorItemId?: number;
+    itemName?: string;
+    salePrice?: number;
+    maximumBuyCount?: number;
+    onSale?: boolean;
+  }>;
+};
+
+export async function fetchCoupangProducts(params: {
+  vendorId: string;
+  accessKey: string;
+  secretKey: string;
+  maxProducts?: number;
+}): Promise<{ products: CoupangProductRow[]; fetchedAt: string }> {
+  const creds: CoupangCreds = {
+    vendorId: params.vendorId,
+    accessKey: params.accessKey,
+    secretKey: params.secretKey,
+  };
+  const limit = Math.min(Math.max(params.maxProducts || 20, 1), 50);
+  const query = new URLSearchParams({
+    vendorId: params.vendorId,
+    maxPerPage: String(limit),
+  }).toString();
+
+  const res = await coupangRequest<{ data?: RawSellerProductSummary[] }>({
+    creds,
+    method: "GET",
+    path: "/v2/providers/seller_api/apis/api/v1/marketplace/seller-products",
+    query,
+  });
+
+  const summaries = (Array.isArray(res.data) ? res.data : []).slice(0, limit);
+  const products: CoupangProductRow[] = [];
+
+  // Load details for up to 12 products to keep response snappy & conserve proxy quota.
+  for (let i = 0; i < summaries.length; i++) {
+    const s = summaries[i];
+    const id = String(s.sellerProductId ?? "");
+    let items: CoupangProductItem[] = [];
+    if (id && i < 12) {
+      try {
+        const detail = await coupangRequest<{ data?: RawSellerProductDetail }>({
+          creds,
+          method: "GET",
+          path: `/v2/providers/seller_api/apis/api/v1/marketplace/seller-products/${encodeURIComponent(id)}`,
+        });
+        items = (Array.isArray(detail.data?.items) ? detail.data.items : [])
+          .filter(it => Number(it.vendorItemId || 0) > 0)
+          .map(it => ({
+            vendorItemId: Number(it.vendorItemId || 0),
+            itemName: String(it.itemName || ""),
+            salePrice: Number(it.salePrice || 0),
+            quantity: Number(it.maximumBuyCount ?? 0),
+            onSale: it.onSale !== false,
+          }));
+      } catch {
+        items = [];
+      }
+    }
+    products.push({
+      sellerProductId: id,
+      sellerProductName: String(s.sellerProductName || ""),
+      statusName: String(s.statusName || ""),
+      brand: String(s.brand || ""),
+      createdAt: String(s.createdAt || ""),
+      items,
+    });
+  }
+
+  return { products, fetchedAt: new Date().toISOString() };
+}
+
+export async function updateCoupangVendorItem(params: {
+  vendorId: string;
+  accessKey: string;
+  secretKey: string;
+  vendorItemId: number;
+  action: "price" | "quantity" | "resume" | "stop";
+  value?: number;
+}): Promise<void> {
+  const creds: CoupangCreds = {
+    vendorId: params.vendorId,
+    accessKey: params.accessKey,
+    secretKey: params.secretKey,
+  };
+  const itemId = encodeURIComponent(String(params.vendorItemId));
+  if (params.action === "price") {
+    const price = Math.max(100, Math.round(Number(params.value || 0)));
+    await coupangRequest({
+      creds,
+      method: "PUT",
+      path: `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${itemId}/prices/${price}`,
+    });
+    return;
+  }
+  if (params.action === "quantity") {
+    const qty = Math.max(0, Math.round(Number(params.value || 0)));
+    await coupangRequest({
+      creds,
+      method: "PUT",
+      path: `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${itemId}/quantities/${qty}`,
+    });
+    return;
+  }
+  if (params.action === "resume") {
+    await coupangRequest({
+      creds,
+      method: "PUT",
+      path: `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${itemId}/sales/resume`,
+    });
+    return;
+  }
+  await coupangRequest({
+    creds,
+    method: "PUT",
+    path: `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${itemId}/sales/stop`,
+  });
 }

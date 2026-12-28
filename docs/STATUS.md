@@ -79,6 +79,10 @@
     - Fixie 무료 `Tricycle`($0/월, 월 500회/100MB, `US East`) 연결 완료: Vercel `FIXIE_URL` 자동 등록(`All Environments`), `COUPANG_STATIC_IPS` = `52.87.82.133, 52.5.155.132` 등록 및 `d47a65a` Production Redeploy 완료. *(추후 스마트스토어·11번가·토스쇼핑 API도 동일 Fixie 프록시·고정 IP 재사용 가능)*
     - 쿠팡 Wing `추가판매정보` 저장 완료: `자체개발(직접입력)` / `산지훅` / `www.sanjihook.com` / 허용 IP `110.14.85.11, 52.87.82.133, 52.5.155.132` (키 유효기간 `2027.06.21`, 반영 최대 30분 소요). *(비밀값 미기재)*
     - 행정 메모: 홈택스 사업자 소재지 정정 재신청 접수 완료(`234-2026-2-505630781797`, `풍무씨티프라자 2층 202호`). 처리 완료 및 정부24 변경 후 사이트 4개 파일 주소를 상가 주소로 전환 예정. *(사실확인서·현장 사진 등 개인 문서는 Git 외부 보관)*
+11. **`채널 주문` 4개 업무 탭 개편 · 쿠팡 Wing 실연동 확장 (2026-12-28)**
+    - `lib/coupang-api.ts`: Fixie 프록시를 `GET`/`POST`/`PUT` 공통으로 확장하고 **`fetchCoupangClaims`**(`returnRequests` 상태별 `RU`/`UC`/`CC`/`PR` + `exchangeRequests`), **`uploadCoupangInvoices`**(국내 택배사 코드 자동 매핑), **`fetchCoupangProducts`**, **`updateCoupangVendorItem`**(가격·재고·품절/판매재개) 추가
+    - 신규 API 라우트 3종: `app/api/channels/coupang/{claims,invoices,products}/route.ts` *(계정별 키 분리)*
+    - `components/channel-orders-panel.tsx` 신규 및 `components/order-management-page.tsx` 정리(미사용 코드 120줄 제거): 상단 1줄 요약 카드 + 4개 업무 탭(**`주문·발주`** · **`송장 전송`** · **`반품·교환`** · **`상품·재고`**), 버튼 문구(`조회`·`송장 전송`) 및 정렬 통일, 미연동 채널(`11번가`·`스마트스토어`·`토스쇼핑`) 선택 시 타 채널 데이터·요약 수치·버튼 완전 차단
 
 ---
 
