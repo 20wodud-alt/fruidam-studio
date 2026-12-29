@@ -97,6 +97,7 @@
     - 11번가 실시간 연동: `lib/elevenst-api.ts`, `app/api/channels/11st/orders/route.ts` (`ordservices/complete` XML 파싱, `EUC-KR` 대응, Fixie 프록시 공용 재사용)
     - 네이버 스마트스토어 실시간 연동: `lib/smartstore-api.ts`, `app/api/channels/smartstore/orders/route.ts` (`bcryptjs` 전자서명 OAuth2 + `last-changed-statuses` → `product-orders/query`, Fixie 프록시 공용 재사용)
     - `components/channel-integration-modal.tsx` · `components/mypage-view.tsx`: 4개 채널 모두 `저장하고 바로 확인` 자동 검증 및 `연동 테스트` 버튼 활성화. *(참고: 로컬 `.env.local`에 `COUPANG_STATIC_IPS` 추가 완료, `FIXIE_URL`은 Vercel Production에만 설정됨)*
+    - 실연동 확인 결과 (2026-12-29): **쿠팡 · 토스쇼핑** Fixie 무료(`52.87.82.133`, `52.5.155.132`)로 정상 작동 확인. **네이버 스마트스토어** `스마트미샵` 휴면 해제 → `2024wodud` 통합매니저 위임 → 커머스 API센터 `산지훅` 앱 + IP 2개 등록 완료. **11번가**는 코드·키·IP 완료됐으나 11번가 방화벽이 Fixie `US East` 해외 IP를 `connection reset` 차단 중(추후 AWS Lightsail 서울 리전 고정 IP 전환 시 해결). *(모든 비밀키 미기재)*
 
 ---
 
