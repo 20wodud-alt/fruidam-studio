@@ -64,6 +64,64 @@ function decodeXmlBuffer(buf: Buffer, contentType: string): string {
   return buf.toString("utf8");
 }
 
+async function getHttpViaProxy(
+  targetUrl: string,
+  headers: Record<string, string>,
+  proxyUrlStr: string,
+  timeoutMs = 15_000,
+): Promise<{ status: number; contentType: string; buffer: Buffer }> {
+  const target = new URL(targetUrl);
+  const proxy = new URL(proxyUrlStr);
+  const proxyPort = Number(proxy.port || (proxy.protocol === "https:" ? 443 : 80));
+  const reqHeaders: Record<string, string> = {
+    ...headers,
+    Host: target.host,
+  };
+  if (proxy.username || proxy.password) {
+    const auth = Buffer.from(
+      `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`,
+    ).toString("base64");
+    reqHeaders["Proxy-Authorization"] = `Basic ${auth}`;
+  }
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    const timer = setTimeout(() => {
+      done(() => reject(new ElevenStApiError("11번가 API 응답 시간이 초과되었습니다.", 504)));
+    }, timeoutMs);
+    const transport = proxy.protocol === "https:" ? https : http;
+    const req = transport.request(
+      {
+        host: proxy.hostname,
+        port: proxyPort,
+        method: "GET",
+        path: targetUrl,
+        headers: reqHeaders,
+      },
+      apiRes => {
+        const chunks: Buffer[] = [];
+        apiRes.on("data", chunk => chunks.push(Buffer.from(chunk)));
+        apiRes.on("end", () => {
+          done(() =>
+            resolve({
+              status: apiRes.statusCode || 502,
+              contentType: String(apiRes.headers["content-type"] || ""),
+              buffer: Buffer.concat(chunks),
+            }),
+          );
+        });
+      },
+    );
+    req.on("error", err => done(() => reject(err)));
+    req.end();
+  });
+}
+
 async function getWithOptionalProxy(
   targetUrl: string,
   headers: Record<string, string>,
@@ -94,8 +152,12 @@ async function getWithOptionalProxy(
   const target = new URL(targetUrl);
   const proxy = new URL(proxyUrlStr);
   const targetHost = target.hostname;
-  const targetPort = Number(target.port || 443);
+  const targetPort = Number(target.port || (target.protocol === "https:" ? 443 : 80));
   const proxyPort = Number(proxy.port || (proxy.protocol === "https:" ? 443 : 80));
+
+  if (target.protocol === "http:") {
+    return getHttpViaProxy(targetUrl, headers, proxyUrlStr, timeoutMs);
+  }
 
   const connectHeaders: Record<string, string> = {
     Host: `${targetHost}:${targetPort}`,
@@ -134,14 +196,20 @@ async function getWithOptionalProxy(
         done(() => reject(new ElevenStApiError(`고정 IP 프록시 연결 실패(${res.statusCode}).`, 502)));
         return;
       }
-      const tlsSocket = tls.connect({ socket, servername: targetHost });
+      const tlsSocket = tls.connect({
+        socket,
+        servername: targetHost,
+        minVersion: "TLSv1.2",
+        ALPNProtocols: ["http/1.1"],
+      });
+      tlsSocket.on("error", err => done(() => reject(err)));
       const req = https.request(
         {
           hostname: targetHost,
           port: targetPort,
           path: `${target.pathname}${target.search}`,
           method: "GET",
-          headers,
+          headers: { ...headers, Host: targetHost },
           createConnection: () => tlsSocket,
         },
         apiRes => {
@@ -221,13 +289,24 @@ export async function fetchElevenStOrders(params: {
   const endParam = toCompactDateTime(range.end, true);
   const url = `https://api.11st.co.kr/rest/ordservices/complete/${startParam}/${endParam}`;
 
-  const res = await getWithOptionalProxy(url, {
+  const reqHeaders = {
     openapikey: params.apiKey,
     Accept: "application/xml",
-  }).catch(err => {
-    const msg = err instanceof Error ? err.message.slice(0, 120) : "연결 오류";
-    throw new ElevenStApiError(`11번가 서버 연결에 실패했습니다. (${msg})`, 502);
-  });
+    "User-Agent": "Sanjihook/1.0",
+  };
+  let res: { status: number; contentType: string; buffer: Buffer };
+  try {
+    res = await getWithOptionalProxy(url, reqHeaders);
+  } catch (httpsErr) {
+    // Fallback to HTTP through the same Fixie static IP if 11st drops TLS from proxy region.
+    const httpUrl = url.replace(/^https:\/\//, "http://");
+    try {
+      res = await getWithOptionalProxy(httpUrl, reqHeaders);
+    } catch {
+      const msg = httpsErr instanceof Error ? httpsErr.message.slice(0, 120) : "연결 오류";
+      throw new ElevenStApiError(`11번가 서버 연결에 실패했습니다. (${msg})`, 502);
+    }
+  }
   const xml = decodeXmlBuffer(res.buffer, res.contentType);
 
   if (res.status < 200 || res.status >= 300) {
