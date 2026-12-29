@@ -83,6 +83,9 @@
     - `lib/coupang-api.ts`: Fixie 프록시를 `GET`/`POST`/`PUT` 공통으로 확장하고 **`fetchCoupangClaims`**(`returnRequests` 상태별 `RU`/`UC`/`CC`/`PR` + `exchangeRequests`), **`uploadCoupangInvoices`**(국내 택배사 코드 자동 매핑), **`fetchCoupangProducts`**, **`updateCoupangVendorItem`**(가격·재고·품절/판매재개) 추가
     - 신규 API 라우트 3종: `app/api/channels/coupang/{claims,invoices,products}/route.ts` *(계정별 키 분리)*
     - `components/channel-orders-panel.tsx` 신규 및 `components/order-management-page.tsx` 정리(미사용 코드 120줄 제거): 상단 1줄 요약 카드 + 4개 업무 탭(**`주문·발주`** · **`송장 전송`** · **`반품·교환`** · **`상품·재고`**), 버튼 문구(`조회`·`송장 전송`) 및 정렬 통일, 미연동 채널(`11번가`·`스마트스토어`·`토스쇼핑`) 선택 시 타 채널 데이터·요약 수치·버튼 완전 차단
+12. **사업자 소재지 변경 완료 · 사이트 주소 반영 (2026-12-29)**
+    - `스마트미샵(320-26-01752)` 정정 사업자등록증 발급 완료 (`2026-12-28`, 주소: **`경기도 김포시 풍무1로 65-1, 2층 202호(풍무동, 풍무씨티프라자)`**)
+    - 사이트 4개 파일(`components/service-footer.tsx`, `components/mypage-statements.tsx`, `app/terms/page.tsx`, `app/privacy/page.tsx`) 주소를 신규 상가 주소로 일괄 교체 완료. *(다음 행정: 정부24 통신판매업신고 주소 변경신고)*
 
 ---
 
