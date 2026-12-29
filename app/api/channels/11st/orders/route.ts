@@ -42,8 +42,9 @@ export async function GET(request: Request) {
     if (error instanceof ElevenStApiError || error instanceof CommerceError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
+    const detail = error instanceof Error ? error.message.slice(0, 140) : "";
     return NextResponse.json(
-      { error: "11번가 주문을 불러오지 못했습니다. 잠시 후 다시 시도해주세요." },
+      { error: `11번가 주문을 불러오지 못했습니다.${detail ? ` (${detail})` : " 잠시 후 다시 시도해주세요."}` },
       { status: 500 },
     );
   }

@@ -224,6 +224,9 @@ export async function fetchElevenStOrders(params: {
   const res = await getWithOptionalProxy(url, {
     openapikey: params.apiKey,
     Accept: "application/xml",
+  }).catch(err => {
+    const msg = err instanceof Error ? err.message.slice(0, 120) : "연결 오류";
+    throw new ElevenStApiError(`11번가 서버 연결에 실패했습니다. (${msg})`, 502);
   });
   const xml = decodeXmlBuffer(res.buffer, res.contentType);
 
@@ -241,6 +244,9 @@ export async function fetchElevenStOrders(params: {
       extractTag(xml, "resultMessage") ||
       extractTag(xml, "message") ||
       "인증 또는 IP 확인 필요";
+    if (resultCode === "-1" && msg.includes("조회") && msg.includes("없")) {
+      return { orders: [], range, fetchedAt: new Date().toISOString() };
+    }
     throw new ElevenStApiError(
       `11번가 API 오류(${resultCode}): ${msg.slice(0, 140)}`,
       400,
