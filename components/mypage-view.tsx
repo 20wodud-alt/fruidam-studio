@@ -5,6 +5,7 @@ import { ServiceHeader } from "@/components/service-header";
 import { ServiceFooter } from "@/components/service-footer";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
 import { MypageStatements } from "@/components/mypage-statements";
+import { ChannelIntegrationModal } from "@/components/channel-integration-modal";
 import { MypageManage, type ManageTab } from "@/components/mypage-manage";
 import { plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
 import { startTossPayment } from "@/lib/toss-client";
@@ -30,9 +31,6 @@ export function MypageView() {
   const [tab, setTab] = useState<Tab>("profile");
   const [integrations, setIntegrations] = useState<ChannelInfo[]>([]);
   const [editingChannel, setEditingChannel] = useState<ChannelId | null>(null);
-  const [apiKeyInput, setApiKeyInput] = useState("");
-  const [secretKeyInput, setSecretKeyInput] = useState("");
-  const [vendorIdInput, setVendorIdInput] = useState("");
   const [savingChannel, setSavingChannel] = useState(false);
   const [testingChannel, setTestingChannel] = useState<ChannelId | null>(null);
   const [coupangStaticIps, setCoupangStaticIps] = useState<string[]>([]);
@@ -452,24 +450,30 @@ export function MypageView() {
             {tab === "integrations" && (
               <section className="fd-mypage-card">
                 <h3>판매 채널 연동 관리</h3>
-                <p className="fd-caption" style={{ marginBottom: 16 }}>나중에 오픈마켓(쿠팡·스마트스토어·11번가·토스쇼핑) API 키를 발급받으시면 이곳에 등록해 계정별로 안전하게 저장할 수 있습니다.</p>
+                <p className="fd-caption" style={{ marginBottom: 16 }}>
+                  오픈마켓(쿠팡·스마트스토어·11번가·토스쇼핑) API 키를 등록해 계정별로 안전하게 저장할 수 있습니다. <b>연결하기</b>를 누르면 단계별 안내와 고정 IP 복사 버튼이 표시됩니다.
+                </p>
                 <div className="fd-mypage-grid">
                   {CHANNELS_META.map(ch => {
                     const saved = integrations.find(i => i.channel === ch.id);
-                    const isEditing = editingChannel === ch.id;
+                    const isLive = ch.id === "coupang";
                     return (
                       <div key={ch.id} style={{ gap: 8 }}>
                         <div className="fd-between">
                           <small>{ch.label}</small>
-                          <span className={`fd-status ${saved?.configured ? "approved" : ""}`}>{saved?.configured ? `연동됨 (${saved.apiKeyHint})` : "미연결"}</span>
+                          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                            {!isLive && !saved?.configured && (
+                              <span className="fd-caption" style={{ fontSize: 11, color: "#7a857e" }}>키 사전 등록</span>
+                            )}
+                            <span className={`fd-status ${saved?.configured ? "approved" : ""}`}>
+                              {saved?.configured ? `연동됨 (${saved.apiKeyHint})` : "미연결"}
+                            </span>
+                          </div>
                         </div>
                         <strong>{ch.desc}</strong>
-                        <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                          <button type="button" className="fd-button small outline" onClick={() => {
-                            if (isEditing) { setEditingChannel(null); }
-                            else { setEditingChannel(ch.id); setApiKeyInput(""); setSecretKeyInput(""); setVendorIdInput(saved?.vendorId || ""); }
-                          }}>
-                            {isEditing ? "닫기" : saved?.configured ? "키 변경" : "API 키 등록"}
+                        <div style={{ display: "flex", gap: 8, marginTop: 4, alignItems: "center", flexWrap: "wrap" }}>
+                          <button type="button" className="fd-button small outline" onClick={() => setEditingChannel(ch.id)}>
+                            {saved?.configured ? "키 변경" : "연결하기"}
                           </button>
                           {saved?.configured && ch.id === "coupang" && (
                             <button
@@ -508,60 +512,20 @@ export function MypageView() {
                             }}>해제</button>
                           )}
                         </div>
-                        {isEditing && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, paddingTop: 10, borderTop: "1px solid var(--fd-line)" }}>
-                            {ch.id === "coupang" && (
-                              <div style={{ padding: "8px 10px", borderRadius: 6, background: "#f4f7f3", border: "1px solid #d5ddd3", fontSize: 12, lineHeight: 1.5, color: "#2c4134" }}>
-                                {coupangStaticIps.length > 0 ? (
-                                  <>
-                                    <strong>쿠팡 Wing 등록용 산지훅 고정 IP</strong>
-                                    <div style={{ marginTop: 4, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                                      {coupangStaticIps.map(ip => (
-                                        <button
-                                          key={ip}
-                                          type="button"
-                                          onClick={() => {
-                                            void navigator.clipboard?.writeText(ip);
-                                            setToast(`고정 IP ${ip} 복사됨`);
-                                          }}
-                                          style={{ padding: "2px 8px", borderRadius: 4, border: "1px solid #b8c7b5", background: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-                                        >
-                                          {ip} 복사
-                                        </button>
-                                      ))}
-                                    </div>
-                                    <div style={{ marginTop: 4, color: "#556159" }}>
-                                      쿠팡 Wing &gt; 판매자정보 &gt; 추가판매정보 &gt; 자체개발(직접입력)의 IP 주소에 위 주소를 모두 추가해주세요.
-                                    </div>
-                                  </>
-                                ) : (
-                                  <span>
-                                    쿠팡 Wing &gt; 판매자정보 &gt; 추가판매정보에서 허용 IP 등록이 필요합니다. (운영자 고정 IP 프록시 연결 후 자동 표시됩니다.)
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                            <input type="password" placeholder={ch.id === "coupang" ? "Access Key (쿠팡 필수)" : "API Key (필수)"} value={apiKeyInput} onChange={e => setApiKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
-                            <input type="password" placeholder={ch.id === "coupang" ? "Secret Key (쿠팡 필수)" : "Secret Key (선택)"} value={secretKeyInput} onChange={e => setSecretKeyInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
-                            <input placeholder={ch.id === "coupang" ? "업체코드 Vendor ID (예: A00123456)" : "업체/판매자 코드 (선택)"} value={vendorIdInput} onChange={e => setVendorIdInput(e.target.value)} style={{ height: 36, padding: "0 10px", borderRadius: 6, border: "1px solid #d5ddd3" }} />
-                            <button type="button" className="fd-button small" disabled={savingChannel || !apiKeyInput.trim()} onClick={async () => {
-                              setSavingChannel(true);
-                              try {
-                                const r = await fetch("/api/commerce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "saveChannelIntegration", channel: ch.id, enabled: true, apiKey: apiKeyInput, secretKey: secretKeyInput, vendorId: vendorIdInput }) });
-                                const d = await r.json();
-                                if (!r.ok) throw new Error(d.error);
-                                setIntegrations(d.channelIntegrations || []);
-                                setEditingChannel(null);
-                                setToast(`${ch.label} API 키를 저장했습니다.`);
-                              } catch (e) { setToast(e instanceof Error ? e.message : "저장하지 못했습니다."); }
-                              finally { setSavingChannel(false); }
-                            }}>저장하기</button>
-                          </div>
-                        )}
                       </div>
                     );
                   })}
                 </div>
+                {editingChannel && (
+                  <ChannelIntegrationModal
+                    channelId={editingChannel}
+                    saved={integrations.find(i => i.channel === editingChannel)}
+                    staticIps={coupangStaticIps}
+                    onClose={() => setEditingChannel(null)}
+                    onSaved={setIntegrations}
+                    onToast={setToast}
+                  />
+                )}
                 <div style={{ marginTop: 18, display: "flex", gap: 10 }}>
                   <a className="fd-button small" href="/orders/input">엑셀 주문입력 바로가기</a>
                   <a className="fd-button small outline" href="/orders?tab=channels">채널 주문으로 돌아가기</a>

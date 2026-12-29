@@ -374,6 +374,7 @@ export function OrderManagementPage() {
 
         {tab === "channels" && (
           <ChannelOrdersPanel
+            isLoggedIn={Boolean(member)}
             channelIntegrations={channelIntegrations}
             products={products}
             mappings={mappings}

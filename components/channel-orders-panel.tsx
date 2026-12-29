@@ -69,6 +69,7 @@ type CoupangProductRow = {
 };
 
 type Props = {
+  isLoggedIn?: boolean;
   channelIntegrations: { channel: string; enabled: boolean; configured: boolean }[];
   products: SupplyProduct[];
   mappings: ProductMappingEntry[];
@@ -101,6 +102,7 @@ function presetDates(preset: Exclude<DatePreset, "custom">) {
 }
 
 export function ChannelOrdersPanel({
+  isLoggedIn = true,
   channelIntegrations,
   products,
   mappings,
@@ -171,6 +173,18 @@ export function ChannelOrdersPanel({
       : channelIntegrations.some(c => c.channel === channelIdMap[channel] && c.configured && c.enabled);
 
   function renderChannelEmptyNotice() {
+    if (!isLoggedIn) {
+      return (
+        <>
+          <p style={{ margin: "0 0 8px", color: "#4a574f", fontSize: 15, fontWeight: 650 }}>
+            로그인 후 판매 채널 API 연동을 등록해 이용할 수 있습니다.
+          </p>
+          <a className="fd-text-link" href="/login" style={{ justifyContent: "center" }}>
+            로그인하러 가기
+          </a>
+        </>
+      );
+    }
     if (!isCoupangView) {
       return (
         <>
@@ -181,13 +195,25 @@ export function ChannelOrdersPanel({
           </p>
           {selectedChannelConfigured ? (
             <p className="fd-caption" style={{ margin: 0 }}>
-              현재 쿠팡 API 연동 조회를 지원합니다.
+              오픈 시 등록된 API 키로 바로 조회할 수 있습니다.
             </p>
           ) : (
             <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>
               마이페이지 &gt; 연동 관리에서 API 키 등록하기
             </a>
           )}
+        </>
+      );
+    }
+    if (!coupangConfigured) {
+      return (
+        <>
+          <p style={{ margin: "0 0 8px", color: "#4a574f", fontSize: 15, fontWeight: 650 }}>
+            {channel === "전체" ? "판매 채널" : channel} 연동이 아직 등록되지 않았습니다.
+          </p>
+          <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>
+            마이페이지 &gt; 연동 관리에서 API 키 등록하기
+          </a>
         </>
       );
     }
@@ -215,7 +241,7 @@ export function ChannelOrdersPanel({
 
   async function fetchOrders() {
     if (!isCoupangView) {
-      onToast(`${channel} 주문 수집은 준비 중입니다. 현재 쿠팡 API 연동을 지원합니다.`);
+      onToast(`${channel} 주문 수집 기능은 준비 중입니다.`);
       return;
     }
     if (!coupangConfigured) {
@@ -238,7 +264,11 @@ export function ChannelOrdersPanel({
       setCoupangOrders(list);
       setOrdersFetchedAt(d.fetchedAt || new Date().toISOString());
       setSelectedOrderKeys(new Set());
-      onToast(`쿠팡 주문 ${list.length}건을 불러왔습니다.`);
+      onToast(
+        channel === "전체"
+          ? `주문 ${list.length}건을 불러왔습니다.`
+          : `쿠팡 주문 ${list.length}건을 불러왔습니다.`,
+      );
     } catch {
       const msg = "쿠팡 주문 조회 중 네트워크 오류가 발생했습니다.";
       setOrdersError(msg);
@@ -305,7 +335,11 @@ export function ChannelOrdersPanel({
       const list: CoupangProductRow[] = Array.isArray(d.products) ? d.products : [];
       setCoupangProducts(list);
       setProductsFetchedAt(d.fetchedAt || new Date().toISOString());
-      onToast(`쿠팡 상품 ${list.length}개를 불러왔습니다.`);
+      onToast(
+        channel === "전체"
+          ? `상품 ${list.length}개를 불러왔습니다.`
+          : `쿠팡 상품 ${list.length}개를 불러왔습니다.`,
+      );
     } catch {
       const msg = "쿠팡 상품 조회 중 네트워크 오류가 발생했습니다.";
       setProductsError(msg);
@@ -904,21 +938,48 @@ export function ChannelOrdersPanel({
                 </div>
               </>
             ) : coupangConfigured && isCoupangView ? (
-              <>
-                <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>쿠팡 API 연동이 등록되어 있습니다.</p>
-                <p className="fd-caption" style={{ margin: "0 0 12px" }}>
-                  {ordersFetchedAt ? "해당 기간에 수집된 쿠팡 주문이 없습니다." : "상단 [조회] 버튼을 눌러 쿠팡 Wing 주문을 실시간으로 불러오세요."}
-                </p>
-              </>
+              (() => {
+                const labelMap: Record<string, string> = {
+                  coupang: "쿠팡",
+                  "11st": "11번가",
+                  smartstore: "스마트스토어",
+                  toss: "토스쇼핑",
+                };
+                const connectedNames = channelIntegrations
+                  .filter(c => c.configured && c.enabled)
+                  .map(c => labelMap[c.channel] || c.channel);
+                if (channel === "전체") {
+                  return (
+                    <>
+                      <p style={{ margin: "0 0 10px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>
+                        연동 등록된 판매 채널 ({connectedNames.length}곳)
+                      </p>
+                      <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginBottom: 10 }}>
+                        {connectedNames.map(name => (
+                          <span key={name} className="fd-status approved">
+                            {name}{name === "쿠팡" ? " · 실시간" : " · 준비중"}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="fd-caption" style={{ margin: 0 }}>
+                        {ordersFetchedAt
+                          ? "해당 기간에 수집된 주문이 없습니다."
+                          : "상단 [조회] 버튼을 눌러 주문을 불러오세요. (현재 실시간 조회: 쿠팡 지원)"}
+                      </p>
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>쿠팡 API 연동이 등록되어 있습니다.</p>
+                    <p className="fd-caption" style={{ margin: "0 0 12px" }}>
+                      {ordersFetchedAt ? "해당 기간에 수집된 쿠팡 주문이 없습니다." : "상단 [조회] 버튼을 눌러 쿠팡 Wing 주문을 실시간으로 불러오세요."}
+                    </p>
+                  </>
+                );
+              })()
             ) : (
-              <>
-                <p style={{ margin: "0 0 8px", color: "#4a574f", fontSize: 15, fontWeight: 650 }}>
-                  {channel === "전체" ? "판매 채널" : channel} 연동이 아직 등록되지 않았습니다.
-                </p>
-                <a className="fd-text-link" href="/mypage?tab=integrations" style={{ justifyContent: "center" }}>
-                  마이페이지 &gt; 연동 관리에서 API 키 등록하기
-                </a>
-              </>
+              renderChannelEmptyNotice()
             )}
           </div>
         </>
@@ -930,14 +991,14 @@ export function ChannelOrdersPanel({
           <p className="fd-caption" style={{ marginBottom: 14 }}>
             아직 송장이 등록되지 않은 {channel === "전체" ? "연동 채널" : channel} 주문을 모아 택배사·송장번호를 한 번에 전송합니다. 먼저 <b>주문·발주</b> 탭에서 [조회]를 눌러 주문을 불러오세요.
           </p>
-          <div className="fd-panel" style={{ padding: isCoupangView && invoiceCandidates.length ? "18px 20px" : "48px 20px", textAlign: isCoupangView && invoiceCandidates.length ? "left" : "center" }}>
-            {!isCoupangView ? (
+          <div className="fd-panel" style={{ padding: isCoupangView && coupangConfigured && invoiceCandidates.length ? "18px 20px" : "48px 20px", textAlign: isCoupangView && coupangConfigured && invoiceCandidates.length ? "left" : "center" }}>
+            {!isLoggedIn || !isCoupangView || !coupangConfigured ? (
               renderChannelEmptyNotice()
             ) : invoiceCandidates.length === 0 ? (
               <>
                 <p style={{ margin: "0 0 8px", color: "#4a574f", fontSize: 15, fontWeight: 650 }}>전송 대기 중인 송장이 없습니다.</p>
                 <button type="button" className="fd-button small outline" onClick={() => { setWorkTab("orders"); void fetchOrders(); }}>
-                  쿠팡 주문 불러오기
+                  {channel === "전체" ? "주문 불러오기" : `${channel} 주문 불러오기`}
                 </button>
               </>
             ) : (
@@ -1063,8 +1124,8 @@ export function ChannelOrdersPanel({
             </div>
           </section>
 
-          <div className="fd-panel" style={{ marginTop: 18, padding: isCoupangView && (filteredClaims.length || claimsError) ? "18px 20px" : "48px 20px", textAlign: isCoupangView && (filteredClaims.length || claimsError) ? "left" : "center" }}>
-            {!isCoupangView ? (
+          <div className="fd-panel" style={{ marginTop: 18, padding: isCoupangView && coupangConfigured && (filteredClaims.length || claimsError) ? "18px 20px" : "48px 20px", textAlign: isCoupangView && coupangConfigured && (filteredClaims.length || claimsError) ? "left" : "center" }}>
+            {!isLoggedIn || !isCoupangView || !coupangConfigured ? (
               renderChannelEmptyNotice()
             ) : claimsError ? (
               <div style={{ padding: "12px 14px", borderRadius: 8, background: "#fff5f3", border: "1px solid #f0c9c0", color: "#8c3020", fontSize: 14 }}>
@@ -1104,7 +1165,7 @@ export function ChannelOrdersPanel({
               </div>
             ) : (
               <p style={{ margin: 0, color: "#4a574f", fontSize: 14 }}>
-                {claimsFetchedAt ? "해당 기간에 접수된 반품·교환이 없습니다." : "상단 [조회] 버튼을 눌러 쿠팡 반품·교환 요청을 불러오세요."}
+                {claimsFetchedAt ? "해당 기간에 접수된 반품·교환이 없습니다." : "상단 [조회] 버튼을 눌러 반품·교환 요청을 불러오세요."}
               </p>
             )}
           </div>
@@ -1129,8 +1190,8 @@ export function ChannelOrdersPanel({
             </div>
           </section>
 
-          <div className="fd-panel" style={{ marginTop: 18, padding: isCoupangView && (filteredProducts.length || productsError) ? "18px 20px" : "48px 20px", textAlign: isCoupangView && (filteredProducts.length || productsError) ? "left" : "center" }}>
-            {!isCoupangView ? (
+          <div className="fd-panel" style={{ marginTop: 18, padding: isCoupangView && coupangConfigured && (filteredProducts.length || productsError) ? "18px 20px" : "48px 20px", textAlign: isCoupangView && coupangConfigured && (filteredProducts.length || productsError) ? "left" : "center" }}>
+            {!isLoggedIn || !isCoupangView || !coupangConfigured ? (
               renderChannelEmptyNotice()
             ) : productsError ? (
               <div style={{ padding: "12px 14px", borderRadius: 8, background: "#fff5f3", border: "1px solid #f0c9c0", color: "#8c3020", fontSize: 14 }}>

@@ -668,5 +668,8 @@
 
 
 /* 최상단 바 알림 버튼 */
-.fd-top-notice-btn{position:relative;display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#fff;font-size:11px;cursor:pointer}
-.fd-top-notice-dot{width:5px;height:5px;border-radius:50%;background:#f0a35e;display:inline-block;margin-left:1px}
+.fd-top-notice-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:2px 4px;border:0;background:transparent;color:#fff;font-size:11px;cursor:pointer;opacity:.92;transition:opacity .15s ease}
+.fd-top-notice-btn:hover,.fd-top-notice-btn:focus-visible{opacity:1;outline:none}
+.fd-top-notice-dot{position:absolute;top:1px;right:2px;width:5px;height:5px;border-radius:50%;background:#f0a35e;display:inline-block}
+.fd-top-notice-tooltip{position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%) translateY(-2px);padding:4px 9px;border-radius:5px;background:#fff;border:1px solid #d5ddd3;color:#1f2e25;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .14s ease,transform .14s ease;z-index:200}
+.fd-top-notice-btn:hover .fd-top-notice-tooltip,.fd-top-notice-btn:focus-visible .fd-top-notice-tooltip{opacity:1;transform:translateX(-50%) translateY(0)}

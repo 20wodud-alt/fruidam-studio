@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type MouseEventHandler } from "react";
-import { Bell, ChevronDown, Menu, Mic, Search, ShoppingBag, User } from "lucide-react";
+import { Bell, ChevronDown, Menu, Mic, Search, ShoppingBag, User, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { onCartChange, readCart } from "@/lib/cart-store";
-import { supplyCategories, type Member } from "@/lib/commerce";
+import { supplyCategories, type Member, type Notice } from "@/lib/commerce";
 import "@/app/commerce.css";
 
 type SpeechRecognitionInstance = {
@@ -53,6 +53,10 @@ export function ServiceHeader({
   });
   const [voiceMode, setVoiceMode] = useState<"idle" | "speech" | "recording" | "processing">("idle");
   const [voiceNotice, setVoiceNotice] = useState("");
+  const [localNoticesOpen, setLocalNoticesOpen] = useState(false);
+  const [localNotices, setLocalNotices] = useState<Notice[]>([]);
+  const [localNoticesLoaded, setLocalNoticesLoaded] = useState(false);
+  const [localUnread, setLocalUnread] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -259,6 +263,29 @@ export function ServiceHeader({
   }
 
   const listening = voiceMode === "speech" || voiceMode === "recording";
+  const showUnread = unread || localUnread;
+
+  async function toggleLocalNotices() {
+    const next = !localNoticesOpen;
+    setLocalNoticesOpen(next);
+    if (!next) return;
+    try {
+      const r = await fetch("/api/commerce", { cache: "no-store" });
+      const d = await r.json();
+      if (Array.isArray(d.notices)) {
+        setLocalNotices(d.notices);
+        setLocalUnread(false);
+      }
+      setLocalNoticesLoaded(true);
+      void fetch("/api/commerce", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "readNotices" }),
+      });
+    } catch {
+      setLocalNoticesLoaded(true);
+    }
+  }
 
   return (
     <div className="fd-app fd-service-shell">
@@ -267,17 +294,17 @@ export function ServiceHeader({
           산지의 신선함이, 가장 어울리는 이야기로 닿습니다.<span>SANJIHOOK · FRESH ORIGIN, NATURALLY CONNECTED</span>
         </div>
         <div className="fd-top-account" role="group" aria-label="로그인 계정">
-          {member && onNotices && (
+          {member && (
             <>
               <button
                 type="button"
                 className="fd-top-notice-btn"
-                aria-label="알림 열기"
-                onClick={onNotices}
+                aria-label="알림"
+                onClick={onNotices ?? (() => void toggleLocalNotices())}
               >
-                <Bell size={13} />
-                <span>알림</span>
-                {unread && <em className="fd-top-notice-dot" aria-label="읽지 않은 알림" />}
+                <Bell size={14} />
+                <span className="fd-top-notice-tooltip" aria-hidden="true">알림</span>
+                {showUnread && <em className="fd-top-notice-dot" aria-label="읽지 않은 알림" />}
               </button>
               <i aria-hidden="true" />
             </>
@@ -498,6 +525,34 @@ export function ServiceHeader({
           </nav>
         </div>
       </header>
+      {!onNotices && localNoticesOpen && (
+        <aside className="fd-notices" aria-label="알림">
+          <div className="fd-between">
+            <h3>알림</h3>
+            <button
+              type="button"
+              className="fd-icon"
+              onClick={() => setLocalNoticesOpen(false)}
+              aria-label="알림 닫기"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          {!localNoticesLoaded ? (
+            <p>불러오는 중...</p>
+          ) : localNotices.length ? (
+            localNotices.map(n => (
+              <article key={n.id}>
+                <strong>{n.title}</strong>
+                <p>{n.body}</p>
+                <small>{new Date(n.createdAt).toLocaleString("ko-KR")}</small>
+              </article>
+            ))
+          ) : (
+            <p>새로운 알림이 없습니다.</p>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

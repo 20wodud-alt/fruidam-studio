@@ -86,6 +86,10 @@
 12. **사업자 소재지 변경 완료 · 사이트 주소 반영 (2026-12-29)**
     - `스마트미샵(320-26-01752)` 정정 사업자등록증 발급 완료 (`2026-12-28`, 주소: **`경기도 김포시 풍무1로 65-1, 2층 202호(풍무동, 풍무씨티프라자)`**)
     - 사이트 4개 파일(`components/service-footer.tsx`, `components/mypage-statements.tsx`, `app/terms/page.tsx`, `app/privacy/page.tsx`) 주소를 신규 상가 주소로 일괄 교체 완료. *(다음 행정: 정부24 통신판매업신고 주소 변경신고)*
+13. **알림 아이콘 · `연동 관리` 3단계 간편 연결 팝업 · `채널 주문` 문구 정리 (2026-12-29)**
+    - `components/service-header.tsx`, `app/commerce.css`: 상단 종 아이콘을 모든 로그인 페이지에서 항상 노출(자체 알림창 연동), `알림` 텍스트 제거 및 흰 배경 호버 말풍선(커서 가림 방지) 적용
+    - `components/channel-integration-modal.tsx` 신규 · `components/mypage-view.tsx`: 2×2 카드 높이 고정 + 3단계 간편 연결 팝업(채널별 실제 발급 메뉴 경로, 1:1 IP 복사 표, 채널별 실제 키 명칭, 쿠팡 `저장하고 바로 확인`). 토스쇼핑 파트너스 공식 주소(`https://shopping-seller.toss.im`, `좌측 [관리] → [셀러 정보] → [내 연동키]`) 및 11번가 필수 `개발서버 IP`·세미콜론(`;`) 안내 반영
+    - `components/channel-orders-panel.tsx` · `components/order-management-page.tsx`: 미로그인·미연동 안내 4개 탭 통일, `전체` 탭 연동 채널 배지 표시, 타 채널·`전체` 탭 내 하드코딩된 `쿠팡` 문구 정리
 
 ---
 
