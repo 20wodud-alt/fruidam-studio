@@ -2,12 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { Download } from "lucide-react";
-import { optionName, won, type SupplyOrder, type SupplyProduct } from "@/lib/commerce";
+import { optionName, won, type ProductMapping, type SupplyOrder, type SupplyProduct } from "@/lib/commerce";
+import { ProductMatchingWorkspace } from "@/components/product-matching-workspace";
 import type { ProductMappingEntry } from "@/lib/order-excel";
 
-type ChannelWorkTab = "orders" | "invoices" | "claims" | "products";
+type ChannelWorkTab = "orders" | "matching" | "invoices" | "claims" | "products";
 type DatePreset = "today" | "yesterday" | "7d" | "31d" | "this_month" | "last_month" | "custom";
-const CHANNELS = ["전체", "쿠팡", "11번가", "스마트스토어", "토스쇼핑"] as const;
+const CHANNELS = ["전체", "쿠팡", "스마트스토어", "토스쇼핑", "11번가"] as const;
 const CARRIERS = ["CJ대한통운", "한진택배", "롯데택배", "우체국택배", "로젠택배", "경동택배", "대신택배"];
 
 const CHANNEL_BADGE_STYLES: Record<string, { label: string; bg: string; fg: string; border: string }> = {
@@ -102,11 +103,12 @@ type CoupangProductRow = {
 
 type Props = {
   isLoggedIn?: boolean;
+  depositBalance?: number;
   channelIntegrations: { channel: string; enabled: boolean; configured: boolean }[];
   products: SupplyProduct[];
-  mappings: ProductMappingEntry[];
+  mappings: (ProductMappingEntry & Partial<ProductMapping>)[];
   orders: SupplyOrder[];
-  onMappingsUpdated: (next: ProductMappingEntry[]) => void;
+  onMappingsUpdated: (next: (ProductMappingEntry & Partial<ProductMapping>)[]) => void;
   onOrdersUpdated: (next: SupplyOrder[]) => void;
   onToast: (message: string) => void;
 };
@@ -135,6 +137,7 @@ function presetDates(preset: Exclude<DatePreset, "custom">) {
 
 export function ChannelOrdersPanel({
   isLoggedIn = true,
+  depositBalance = 0,
   channelIntegrations,
   products,
   mappings,
@@ -161,6 +164,10 @@ export function ChannelOrdersPanel({
   const [selectedOrderKeys, setSelectedOrderKeys] = useState<Set<string>>(new Set());
   const [registeredOrderKeys, setRegisteredOrderKeys] = useState<Set<string>>(new Set());
   const [placingOrders, setPlacingOrders] = useState(false);
+  const [autoOrderOn, setAutoOrderOn] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("sanjihook-auto-order") === "1";
+  });
 
   // Mapping modal for unmatched order
   const [mappingTarget, setMappingTarget] = useState<{ excelName: string; excelOption: string } | null>(null);
@@ -512,6 +519,29 @@ export function ChannelOrdersPanel({
       return !registeredOrderKeys.has(key) && ["ACCEPT", "INSTRUCT"].includes(o.status);
     }).length;
   }, [coupangOrders, registeredOrderKeys]);
+
+  const estimatedPayment = useMemo(() => {
+    let total = 0;
+    let count = 0;
+    for (const o of coupangOrders) {
+      const key = o.shipmentBoxId || o.orderId;
+      if (registeredOrderKeys.has(key) || !["ACCEPT", "INSTRUCT"].includes(o.status)) continue;
+      const first = o.items[0];
+      const mapped = first ? findMapping(first.sellerProductName, first.vendorItemName) : undefined;
+      if (mapped && !mapped.directFulfill && mapped.productId) {
+        const prod = products.find(p => p.id === mapped.productId);
+        const opt = prod?.options.find(op => op.id === mapped.optionId);
+        const qty = Math.max(1, o.items.reduce((s, it) => s + (it.shippingCount || 1), 0));
+        const mult = mapped.quantityMultiplier && mapped.quantityMultiplier >= 1 ? mapped.quantityMultiplier : 1;
+        total += (opt?.price || 0) * qty * mult;
+        count += 1;
+      } else {
+        total += o.totalAmount || 0;
+        count += 1;
+      }
+    }
+    return { total, count, shortage: Math.max(0, total - depositBalance) };
+  }, [coupangOrders, registeredOrderKeys, findMapping, products, depositBalance]);
 
   const filteredClaims = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -870,14 +900,118 @@ export function ChannelOrdersPanel({
         ))}
       </div>
 
-      {/* Row 1: 4 workflow tabs */}
-      <div className="fd-filter-tabs" style={{ marginBottom: 10 }}>
-        <button className={workTab === "orders" ? "active" : ""} onClick={() => setWorkTab("orders")}>주문·발주</button>
-        <button className={workTab === "invoices" ? "active" : ""} onClick={() => setWorkTab("invoices")}>
-          송장 전송{isCoupangView && invoiceCandidates.length > 0 ? ` (${invoiceCandidates.length})` : ""}
+      {/* 예상 결제액 / 예치금 잔액 비교 바 */}
+      {isLoggedIn && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+            padding: "11px 16px",
+            borderRadius: 10,
+            marginBottom: 14,
+            background: estimatedPayment.shortage > 0 ? "#fff5f3" : "#f4f8f3",
+            border: estimatedPayment.shortage > 0 ? "1.5px solid #e7b5ab" : "1.5px solid #cddbcc",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", fontSize: 13, color: "#2c3d32" }}>
+            <span>
+              예상 결제액 <strong style={{ fontSize: 15, color: "#1f2e25" }}>{won(estimatedPayment.total)}</strong>
+            </span>
+            <span>
+              잔액 <strong style={{ fontSize: 15, color: "#1f2e25" }}>{won(depositBalance)}</strong>
+            </span>
+            {estimatedPayment.shortage > 0 ? (
+              <a
+                href="/mypage?tab=wallet"
+                style={{ fontWeight: 700, color: "#b42318", textDecoration: "underline", fontSize: 13 }}
+              >
+                {won(estimatedPayment.shortage)} 부족 · 충전하기
+              </a>
+            ) : (
+              <span style={{ fontWeight: 700, color: "#1b6e3c" }}>부족 없음</span>
+            )}
+          </div>
+          <span className="fd-caption">
+            {estimatedPayment.count}건 · 매칭 상품 단가 기준 예상
+          </span>
+        </div>
+      )}
+
+      {/* Row 1: 5 workflow tabs + 자동 발주 토글 */}
+      <div className="fd-between" style={{ marginBottom: 10, gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="fd-filter-tabs" style={{ margin: 0 }}>
+          <button className={workTab === "orders" ? "active" : ""} onClick={() => setWorkTab("orders")}>주문·발주</button>
+          <button className={workTab === "matching" ? "active" : ""} onClick={() => setWorkTab("matching")}>상품 연결</button>
+          <button className={workTab === "invoices" ? "active" : ""} onClick={() => setWorkTab("invoices")}>
+            송장 전송{isCoupangView && invoiceCandidates.length > 0 ? ` (${invoiceCandidates.length})` : ""}
+          </button>
+          <button className={workTab === "claims" ? "active" : ""} onClick={() => setWorkTab("claims")}>반품·교환</button>
+          <button className={workTab === "products" ? "active" : ""} onClick={() => setWorkTab("products")}>상품·재고</button>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoOrderOn}
+          onClick={() => {
+            const next = !autoOrderOn;
+            setAutoOrderOn(next);
+            try {
+              window.localStorage.setItem("sanjihook-auto-order", next ? "1" : "0");
+            } catch {
+              // ignore storage quota errors
+            }
+            onToast(
+              next
+                ? "자동 발주 설정을 켰습니다. (예약 자동 실행 스케줄러는 추후 연결 예정)"
+                : "자동 발주 설정을 껐습니다.",
+            );
+          }}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            border: "1px solid #d5ddd3",
+            background: "#fff",
+            borderRadius: 999,
+            padding: "5px 10px 5px 12px",
+            cursor: "pointer",
+            fontSize: 12,
+            fontWeight: 700,
+            color: "#1f2e25",
+          }}
+        >
+          <span>자동 발주</span>
+          <span
+            style={{
+              width: 34,
+              height: 19,
+              borderRadius: 999,
+              background: autoOrderOn ? "#203f30" : "#cdd5cb",
+              position: "relative",
+              display: "inline-block",
+              transition: "background 0.15s ease",
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                top: 2,
+                left: autoOrderOn ? 17 : 2,
+                width: 15,
+                height: 15,
+                borderRadius: "50%",
+                background: "#fff",
+                transition: "left 0.15s ease",
+              }}
+            />
+          </span>
+          <span style={{ color: autoOrderOn ? "#203f30" : "#738077", minWidth: 26 }}>
+            {autoOrderOn ? "켜짐" : "꺼짐"}
+          </span>
         </button>
-        <button className={workTab === "claims" ? "active" : ""} onClick={() => setWorkTab("claims")}>반품·교환</button>
-        <button className={workTab === "products" ? "active" : ""} onClick={() => setWorkTab("products")}>상품·재고</button>
       </div>
 
       {/* Row 2: Sales channel tabs */}
@@ -1108,6 +1242,18 @@ export function ChannelOrdersPanel({
             )}
           </div>
         </>
+      )}
+
+      {/* TAB 1.5: 상품 연결 */}
+      {workTab === "matching" && (
+        <ProductMatchingWorkspace
+          activeChannel={channel}
+          channelIntegrations={channelIntegrations}
+          products={products}
+          mappings={mappings}
+          onMappingsUpdated={onMappingsUpdated}
+          onToast={onToast}
+        />
       )}
 
       {/* TAB 2: 송장 전송 */}

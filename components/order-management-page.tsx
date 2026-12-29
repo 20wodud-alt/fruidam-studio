@@ -375,6 +375,7 @@ export function OrderManagementPage() {
         {tab === "channels" && (
           <ChannelOrdersPanel
             isLoggedIn={Boolean(member)}
+            depositBalance={member?.depositBalance || 0}
             channelIntegrations={channelIntegrations}
             products={products}
             mappings={mappings}

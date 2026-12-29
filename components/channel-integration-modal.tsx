@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, ExternalLink, X } from "lucide-react";
+import { ChannelGuideModal } from "@/components/channel-guide-modal";
 import type { ChannelId } from "@/lib/commerce";
 
 export type ChannelIntegrationItem = {
@@ -149,6 +150,7 @@ export function ChannelIntegrationModal({
   const [vendorId, setVendorId] = useState(saved?.vendorId || "");
   const [busy, setBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState("");
+  const [showGuide, setShowGuide] = useState(false);
 
   function copyRow(row: IpRow) {
     void navigator.clipboard?.writeText(row.value);
@@ -226,6 +228,9 @@ export function ChannelIntegrationModal({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
+        flexWrap: "wrap",
+        gap: 16,
+        overflowY: "auto",
         padding: 16,
         zIndex: 1000,
       }}
@@ -241,10 +246,30 @@ export function ChannelIntegrationModal({
           display: "flex",
           flexDirection: "column",
           gap: 14,
+          flexShrink: 0,
         }}
       >
-        <div className="fd-between" style={{ alignItems: "center" }}>
-          <h3 style={{ margin: 0, fontSize: 18, color: "#1f2e25" }}>{guide.label} 연결</h3>
+        <div className="fd-between" style={{ alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 18, color: "#1f2e25" }}>{guide.label} 연결</h3>
+            <button
+              type="button"
+              onClick={() => setShowGuide(v => !v)}
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: showGuide ? "#fff" : "#203f30",
+                background: showGuide ? "#203f30" : "#eef4ed",
+                border: `1px solid ${showGuide ? "#203f30" : "#c9d8c7"}`,
+                borderRadius: 999,
+                padding: "3px 8px",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {showGuide ? "가이드 닫기" : "사진 가이드"}
+            </button>
+          </div>
           <button type="button" className="fd-icon" onClick={onClose} aria-label="닫기">
             <X size={18} />
           </button>
@@ -372,6 +397,14 @@ export function ChannelIntegrationModal({
           </button>
         </div>
       </div>
+      {showGuide && (
+        <ChannelGuideModal
+          initialChannel={channelId}
+          staticIps={staticIps}
+          inline
+          onClose={() => setShowGuide(false)}
+        />
+      )}
     </div>
   );
 }

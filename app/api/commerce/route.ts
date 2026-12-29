@@ -148,9 +148,19 @@ export async function POST(request:Request){
           if(!raw||typeof raw!=="object")continue;
           const r=raw as Record<string,unknown>;
           const excelName=text(r.excelName,150),excelOption=text(r.excelOption,150),productId=text(r.productId,80),productName=text(r.productName,120),optionId=text(r.optionId,80),optionLabel=text(r.optionLabel,150);
-          if(!excelName||!productId||!optionId)continue;
+          const directFulfill=r.directFulfill===true;
+          if(!excelName||(!directFulfill&&(!productId||!optionId)))continue;
+          const mult=Number(r.quantityMultiplier);
+          const quantityMultiplier=Number.isFinite(mult)&&mult>=1&&mult<=100?Math.round(mult):1;
+          const chRaw=text(r.channel,20);
+          const channel=(["coupang","smartstore","11st","toss","excel"].includes(chRaw)?chRaw:"excel") as "coupang"|"smartstore"|"11st"|"toss"|"excel";
+          const backupProductId=text(r.backupProductId,80)||undefined;
+          const backupProductName=text(r.backupProductName,120)||undefined;
+          const backupOptionId=text(r.backupOptionId,80)||undefined;
+          const backupOptionLabel=text(r.backupOptionLabel,150)||undefined;
+          const enabled=r.enabled!==false;
           const idx=list.findIndex(m=>m.memberId===actor.id&&m.excelName.toLowerCase()===excelName.toLowerCase()&&m.excelOption.toLowerCase()===excelOption.toLowerCase());
-          const entry={id:idx>=0?list[idx].id:randomUUID(),memberId:actor.id,excelName,excelOption,productId,productName,optionId,optionLabel,updatedAt:new Date().toISOString()};
+          const entry={id:idx>=0?list[idx].id:randomUUID(),memberId:actor.id,excelName,excelOption,productId:directFulfill?"":productId,productName:directFulfill?"직접 발주":productName,optionId:directFulfill?"":optionId,optionLabel:directFulfill?"":optionLabel,channel,quantityMultiplier,directFulfill,backupProductId,backupProductName,backupOptionId,backupOptionLabel,enabled,updatedAt:new Date().toISOString()};
           if(idx>=0)list[idx]=entry;else list.unshift(entry);
         }
         s.productMappings=list.slice(0,1000);

@@ -6,6 +6,7 @@ import { ServiceFooter } from "@/components/service-footer";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
 import { MypageStatements } from "@/components/mypage-statements";
 import { ChannelIntegrationModal } from "@/components/channel-integration-modal";
+import { ChannelGuideModal } from "@/components/channel-guide-modal";
 import { MypageManage, type ManageTab } from "@/components/mypage-manage";
 import { plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
 import { startTossPayment } from "@/lib/toss-client";
@@ -16,8 +17,8 @@ type ChannelInfo = { channel: ChannelId; enabled: boolean; configured: boolean; 
 const CHANNELS_META: { id: ChannelId; label: string; desc: string }[] = [
   { id: "coupang", label: "쿠팡 (Wing API)", desc: "발주서 자동 수집 및 송장 등록 연동" },
   { id: "smartstore", label: "네이버 스마트스토어", desc: "커머스 API 주문·반품 동기화" },
-  { id: "11st", label: "11번가", desc: "오픈마켓 주문 수집 연동" },
   { id: "toss", label: "토스쇼핑", desc: "토스쇼핑 주문 연동" },
+  { id: "11st", label: "11번가", desc: "오픈마켓 주문 수집 연동" },
 ];
 const ROLE_LABEL: Record<Member["role"], string> = { seller: "셀러", supplier: "공급처", admin: "운영자" };
 
@@ -34,6 +35,7 @@ export function MypageView() {
   const [savingChannel, setSavingChannel] = useState(false);
   const [testingChannel, setTestingChannel] = useState<ChannelId | null>(null);
   const [coupangStaticIps, setCoupangStaticIps] = useState<string[]>([]);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [notifyLocal, setNotifyLocal] = useState(false);
   const [walletLogs, setWalletLogs] = useState<WalletTransaction[]>([]);
@@ -449,7 +451,16 @@ export function MypageView() {
 
             {tab === "integrations" && (
               <section className="fd-mypage-card">
-                <h3>판매 채널 연동 관리</h3>
+                <div className="fd-between" style={{ alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+                  <h3 style={{ margin: 0 }}>판매 채널 연동 관리</h3>
+                  <button
+                    type="button"
+                    className="fd-button small outline"
+                    onClick={() => setGuideOpen(true)}
+                  >
+                    연동 가이드북 보기
+                  </button>
+                </div>
                 <p className="fd-caption" style={{ marginBottom: 16 }}>
                   오픈마켓(쿠팡·스마트스토어·11번가·토스쇼핑) API 키를 등록해 계정별로 안전하게 저장할 수 있습니다. <b>연결하기</b>를 누르면 단계별 안내와 고정 IP 복사 버튼이 표시됩니다.
                 </p>
@@ -532,7 +543,13 @@ export function MypageView() {
                     onToast={setToast}
                   />
                 )}
-                <div style={{ marginTop: 18, display: "flex", gap: 10 }}>
+                {guideOpen && (
+                  <ChannelGuideModal
+                    staticIps={coupangStaticIps}
+                    onClose={() => setGuideOpen(false)}
+                  />
+                )}
+                <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}>
                   <a className="fd-button small" href="/orders/input">엑셀 주문입력 바로가기</a>
                   <a className="fd-button small outline" href="/orders?tab=channels">채널 주문으로 돌아가기</a>
                 </div>
