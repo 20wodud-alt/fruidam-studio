@@ -75,7 +75,7 @@ export const CHANNEL_GUIDES: Record<ChannelId, ChannelGuide> = {
     vendorIdLabel: "",
     vendorIdPlaceholder: "",
     vendorIdRequired: false,
-    liveSupported: false,
+    liveSupported: true,
   },
   "11st": {
     id: "11st",
@@ -101,7 +101,7 @@ export const CHANNEL_GUIDES: Record<ChannelId, ChannelGuide> = {
     vendorIdLabel: "",
     vendorIdPlaceholder: "",
     vendorIdRequired: false,
-    liveSupported: false,
+    liveSupported: true,
   },
   toss: {
     id: "toss",
@@ -121,7 +121,7 @@ export const CHANNEL_GUIDES: Record<ChannelId, ChannelGuide> = {
     vendorIdLabel: "",
     vendorIdPlaceholder: "",
     vendorIdRequired: false,
-    liveSupported: false,
+    liveSupported: true,
   },
 };
 
@@ -189,17 +189,19 @@ export function ChannelIntegrationModal({
       if (!saveRes.ok) throw new Error(saveData.error || "저장하지 못했습니다.");
       onSaved(saveData.channelIntegrations || []);
 
-      if (channelId === "coupang") {
-        const testRes = await fetch("/api/channels/coupang/orders", { cache: "no-store" });
-        const testData = await testRes.json();
-        if (!testRes.ok) {
-          onToast(`저장 완료 · 연결 확인 필요: ${testData.error || "설정을 확인해주세요."}`);
-        } else {
-          const count = Array.isArray(testData.orders) ? testData.orders.length : 0;
-          onToast(`쿠팡 연결 성공! (${testData.range?.start || ""} ~ ${testData.range?.end || ""} 주문 ${count}건)`);
-        }
+      const liveEndpointMap: Record<ChannelId, string> = {
+        coupang: "/api/channels/coupang/orders",
+        toss: "/api/channels/toss/orders",
+        "11st": "/api/channels/11st/orders",
+        smartstore: "/api/channels/smartstore/orders",
+      };
+      const testRes = await fetch(liveEndpointMap[channelId], { cache: "no-store" });
+      const testData = await testRes.json();
+      if (!testRes.ok) {
+        onToast(`저장 완료 · 연결 확인 필요: ${testData.error || "설정을 확인해주세요."}`);
       } else {
-        onToast(`${guide.label} API 키를 저장했습니다.`);
+        const count = Array.isArray(testData.orders) ? testData.orders.length : 0;
+        onToast(`${guide.label} 연결 성공! (${testData.range?.start || ""} ~ ${testData.range?.end || ""} 주문 ${count}건)`);
       }
       onClose();
     } catch (e) {

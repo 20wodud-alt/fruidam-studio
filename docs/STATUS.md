@@ -90,6 +90,13 @@
     - `components/service-header.tsx`, `app/commerce.css`: 상단 종 아이콘을 모든 로그인 페이지에서 항상 노출(자체 알림창 연동), `알림` 텍스트 제거 및 흰 배경 호버 말풍선(커서 가림 방지) 적용
     - `components/channel-integration-modal.tsx` 신규 · `components/mypage-view.tsx`: 2×2 카드 높이 고정 + 3단계 간편 연결 팝업(채널별 실제 발급 메뉴 경로, 1:1 IP 복사 표, 채널별 실제 키 명칭, 쿠팡 `저장하고 바로 확인`). 토스쇼핑 파트너스 공식 주소(`https://shopping-seller.toss.im`, `좌측 [관리] → [셀러 정보] → [내 연동키]`) 및 11번가 필수 `개발서버 IP`·세미콜론(`;`) 안내 반영
     - `components/channel-orders-panel.tsx` · `components/order-management-page.tsx`: 미로그인·미연동 안내 4개 탭 통일, `전체` 탭 연동 채널 배지 표시, 타 채널·`전체` 탭 내 하드코딩된 `쿠팡` 문구 정리
+14. **실시간 판매 캘린더 · 컬러 채널 배지 · 4개 마켓 실시간 주문 연동 완료 (2026-12-29)**
+    - `lib/market-trends.ts` · `components/sales-insights.tsx`: `currentKstMonth()` + `deriveSeasonalStatus()`로 한국 시간(KST) 기준 `곧 시작 / 지금 판매 중 / 막바지` 자동 분류, `오름세/내림세 %`를 `/api/market-trends`(KAMIS 실시간 시세) 매칭 품목에만 표시, `상품 보기` 검색 링크 연결
+    - `components/channel-orders-panel.tsx`: 4개 탭 전체에 컬러 채널 배지(`쿠팡`·`토스쇼핑`·`11번가`·`스마트스토어`) 추가, `전체` 탭에서 연동된 4개 채널 주문 병렬 통합 조회
+    - 토스쇼핑 실시간 연동: `lib/toss-shopping-api.ts`, `app/api/channels/toss/orders/route.ts` (OAuth2 `client_credentials` + `orders/v2`, Fixie 프록시 공용 재사용)
+    - 11번가 실시간 연동: `lib/elevenst-api.ts`, `app/api/channels/11st/orders/route.ts` (`ordservices/complete` XML 파싱, `EUC-KR` 대응, Fixie 프록시 공용 재사용)
+    - 네이버 스마트스토어 실시간 연동: `lib/smartstore-api.ts`, `app/api/channels/smartstore/orders/route.ts` (`bcryptjs` 전자서명 OAuth2 + `last-changed-statuses` → `product-orders/query`, Fixie 프록시 공용 재사용)
+    - `components/channel-integration-modal.tsx` · `components/mypage-view.tsx`: 4개 채널 모두 `저장하고 바로 확인` 자동 검증 및 `연동 테스트` 버튼 활성화. *(참고: 로컬 `.env.local`에 `COUPANG_STATIC_IPS` 추가 완료, `FIXIE_URL`은 Vercel Production에만 설정됨)*
 
 ---
 

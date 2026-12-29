@@ -6,7 +6,14 @@ import { ServiceFooter } from "@/components/service-footer";
 import { PortalSidebarLayout } from "@/components/portal-sidebar-layout";
 import { KeywordTrendPanel } from "@/components/keyword-trend-panel";
 import { MarginCalculatorPanel } from "@/components/margin-calculator-panel";
-import { fallbackMarketTrends, seasonalCalendarData, yearRoundItems, type MarketTrendItem } from "@/lib/market-trends";
+import {
+  currentKstMonth,
+  deriveSeasonalStatus,
+  fallbackMarketTrends,
+  seasonalCalendarData,
+  yearRoundItems,
+  type MarketTrendItem,
+} from "@/lib/market-trends";
 import type { Member } from "@/lib/commerce";
 import "@/app/commerce.css";
 
@@ -79,10 +86,25 @@ export function SalesInsights() {
     );
   }, [calCategory, calQuery]);
 
-  const upcomingItems = filteredCalendar.filter(i => i.status === "upcoming");
-  const activeItems = filteredCalendar.filter(i => i.status === "active");
-  const endingItems = filteredCalendar.filter(i => i.status === "ending");
-  const currentMonth = new Date().getMonth() + 1;
+  const currentMonth = currentKstMonth();
+  const classifiedCalendar = useMemo(
+    () =>
+      filteredCalendar.map(item => {
+        const liveStatus = deriveSeasonalStatus(item.months, currentMonth);
+        const q = item.searchQuery.trim();
+        const liveTrend = marketItems.find(
+          m =>
+            m.name.includes(q) ||
+            q.includes(m.name) ||
+            m.variety.includes(q),
+        );
+        return { item, liveStatus, liveTrend };
+      }),
+    [filteredCalendar, currentMonth, marketItems],
+  );
+  const upcomingItems = classifiedCalendar.filter(x => x.liveStatus === "upcoming");
+  const activeItems = classifiedCalendar.filter(x => x.liveStatus === "active");
+  const endingItems = classifiedCalendar.filter(x => x.liveStatus === "ending");
 
   const insightNavItems = [
     { id: "calendar", label: "판매 캘린더", icon: <CalendarDays size={16} />, active: tab === "calendar", onClick: () => setTab("calendar") },
@@ -127,24 +149,29 @@ export function SalesInsights() {
               <div className="fd-season-col is-upcoming">
                 <div className="fd-season-head"><strong>곧 시작</strong><span>{upcomingItems.length}</span></div>
                 <small>4주 내 출하 시작 · 미리 상세페이지를 준비하세요</small>
-                {upcomingItems.length ? upcomingItems.map(item => (
+                {upcomingItems.length ? upcomingItems.map(({ item }) => (
                   <div className="fd-season-item" key={item.id}>
                     <div><strong>{item.name}</strong><small>{item.peakNote}</small></div>
-                    <a className="fd-button small outline" href="/catalog">상품 보기</a>
+                    <a className="fd-button small outline" href={`/catalog?q=${encodeURIComponent(item.searchQuery)}`}>상품 보기</a>
                   </div>
-                )) : <p className="fd-caption">해당 조건의 품목이 없습니다.</p>}
+                )) : <p className="fd-caption">4주 내 시작 예정 품목이 없습니다.</p>}
               </div>
 
               <div className="fd-season-col is-active">
                 <div className="fd-season-head"><strong>지금 판매 중</strong><span>{activeItems.length}</span></div>
                 <small>제철 판매가 활발한 품목</small>
-                {activeItems.length ? activeItems.map(item => (
+                {activeItems.length ? activeItems.map(({ item, liveTrend }) => (
                   <div className="fd-season-item" key={item.id}>
                     <div>
                       <strong>{item.name}</strong>
-                      <small>{item.peakNote} · {item.priceDirection === "up" ? `오름세 ${item.priceChangePct}%` : `내림세 ${item.priceChangePct}%`}</small>
+                      <small>
+                        {item.peakNote}
+                        {liveTrend
+                          ? ` · ${liveTrend.priceDirection === "up" ? `오름세 ${liveTrend.priceChangePct}%` : `내림세 ${liveTrend.priceChangePct}%`}`
+                          : ""}
+                      </small>
                     </div>
-                    <a className="fd-button small outline" href="/catalog">상품 보기</a>
+                    <a className="fd-button small outline" href={`/catalog?q=${encodeURIComponent(item.searchQuery)}`}>상품 보기</a>
                   </div>
                 )) : <p className="fd-caption">해당 조건의 품목이 없습니다.</p>}
               </div>
@@ -152,12 +179,20 @@ export function SalesInsights() {
               <div className="fd-season-col is-ending">
                 <div className="fd-season-head"><strong>막바지</strong><span>{endingItems.length}</span></div>
                 <small>시즌 마무리 구간 · 재고 및 마감일 확인</small>
-                {endingItems.length ? endingItems.map(item => (
+                {endingItems.length ? endingItems.map(({ item, liveTrend }) => (
                   <div className="fd-season-item" key={item.id}>
-                    <div><strong>{item.name}</strong><small>{item.peakNote}</small></div>
-                    <a className="fd-button small outline" href="/catalog">상품 보기</a>
+                    <div>
+                      <strong>{item.name}</strong>
+                      <small>
+                        {item.peakNote}
+                        {liveTrend
+                          ? ` · ${liveTrend.priceDirection === "up" ? `오름세 ${liveTrend.priceChangePct}%` : `내림세 ${liveTrend.priceChangePct}%`}`
+                          : ""}
+                      </small>
+                    </div>
+                    <a className="fd-button small outline" href={`/catalog?q=${encodeURIComponent(item.searchQuery)}`}>상품 보기</a>
                   </div>
-                )) : <p className="fd-caption">해당 조건의 품목이 없습니다.</p>}
+                )) : <p className="fd-caption">이번 달 마감 예정 품목이 없습니다.</p>}
               </div>
             </section>
 

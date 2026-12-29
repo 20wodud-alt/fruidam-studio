@@ -456,7 +456,7 @@ export function MypageView() {
                 <div className="fd-mypage-grid">
                   {CHANNELS_META.map(ch => {
                     const saved = integrations.find(i => i.channel === ch.id);
-                    const isLive = ch.id === "coupang";
+                    const isLive = true;
                     return (
                       <div key={ch.id} style={{ gap: 8 }}>
                         <div className="fd-between">
@@ -475,7 +475,7 @@ export function MypageView() {
                           <button type="button" className="fd-button small outline" onClick={() => setEditingChannel(ch.id)}>
                             {saved?.configured ? "키 변경" : "연결하기"}
                           </button>
-                          {saved?.configured && ch.id === "coupang" && (
+                          {saved?.configured && (
                             <button
                               type="button"
                               className="fd-button small outline"
@@ -483,13 +483,19 @@ export function MypageView() {
                               onClick={async () => {
                                 setTestingChannel(ch.id);
                                 try {
-                                  const r = await fetch("/api/channels/coupang/orders", { cache: "no-store" });
+                                  const urlMap: Record<ChannelId, string> = {
+                                    coupang: "/api/channels/coupang/orders",
+                                    toss: "/api/channels/toss/orders",
+                                    "11st": "/api/channels/11st/orders",
+                                    smartstore: "/api/channels/smartstore/orders",
+                                  };
+                                  const r = await fetch(urlMap[ch.id], { cache: "no-store" });
                                   const d = await r.json();
                                   if (!r.ok) throw new Error(d.error || "연동 테스트에 실패했습니다.");
                                   const count = Array.isArray(d.orders) ? d.orders.length : 0;
-                                  setToast(`쿠팡 연결 성공 · ${d.range?.start || ""} ~ ${d.range?.end || ""} 주문 ${count}건 확인`);
+                                  setToast(`${ch.label} 연결 성공 · ${d.range?.start || ""} ~ ${d.range?.end || ""} 주문 ${count}건 확인`);
                                 } catch (e) {
-                                  setToast(e instanceof Error ? e.message : "쿠팡 연동 테스트에 실패했습니다.");
+                                  setToast(e instanceof Error ? e.message : `${ch.label} 연동 테스트에 실패했습니다.`);
                                 } finally {
                                   setTestingChannel(null);
                                 }

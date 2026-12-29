@@ -10,7 +10,39 @@ type DatePreset = "today" | "yesterday" | "7d" | "31d" | "this_month" | "last_mo
 const CHANNELS = ["전체", "쿠팡", "11번가", "스마트스토어", "토스쇼핑"] as const;
 const CARRIERS = ["CJ대한통운", "한진택배", "롯데택배", "우체국택배", "로젠택배", "경동택배", "대신택배"];
 
+const CHANNEL_BADGE_STYLES: Record<string, { label: string; bg: string; fg: string; border: string }> = {
+  coupang: { label: "쿠팡", bg: "#fff1f0", fg: "#b42318", border: "#f5c2be" },
+  smartstore: { label: "스마트스토어", bg: "#edf7f0", fg: "#1b6e3c", border: "#b9dfc4" },
+  "11st": { label: "11번가", bg: "#fff4ec", fg: "#c2410c", border: "#f7cfa8" },
+  toss: { label: "토스쇼핑", bg: "#eef4ff", fg: "#1d4ed8", border: "#c3d5fc" },
+};
+
+function ChannelBadge({ id }: { id: keyof typeof CHANNEL_BADGE_STYLES }) {
+  const s = CHANNEL_BADGE_STYLES[id] || CHANNEL_BADGE_STYLES.coupang;
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "1px 6px",
+        borderRadius: 4,
+        fontSize: 11,
+        fontWeight: 700,
+        lineHeight: 1.4,
+        background: s.bg,
+        color: s.fg,
+        border: `1px solid ${s.border}`,
+        whiteSpace: "nowrap",
+        marginRight: 6,
+      }}
+    >
+      {s.label}
+    </span>
+  );
+}
+
 export type CoupangOrderRow = {
+  channel?: "coupang" | "toss" | "11st" | "smartstore";
   shipmentBoxId: string;
   orderId: string;
   orderedAt: string;
@@ -160,7 +192,21 @@ export function ChannelOrdersPanel({
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
 
   const coupangConfigured = channelIntegrations.some(c => c.channel === "coupang" && c.configured && c.enabled);
+  const tossConfigured = channelIntegrations.some(c => c.channel === "toss" && c.configured && c.enabled);
+  const elevenConfigured = channelIntegrations.some(c => c.channel === "11st" && c.configured && c.enabled);
+  const smartConfigured = channelIntegrations.some(c => c.channel === "smartstore" && c.configured && c.enabled);
   const isCoupangView = channel === "쿠팡" || channel === "전체";
+  const isLiveOrdersView = true;
+  const hasLiveOrdersConfig =
+    channel === "쿠팡"
+      ? coupangConfigured
+      : channel === "토스쇼핑"
+        ? tossConfigured
+        : channel === "11번가"
+          ? elevenConfigured
+          : channel === "스마트스토어"
+            ? smartConfigured
+            : coupangConfigured || tossConfigured || elevenConfigured || smartConfigured;
   const channelIdMap: Record<string, string> = {
     쿠팡: "coupang",
     스마트스토어: "smartstore",
@@ -240,37 +286,107 @@ export function ChannelOrdersPanel({
   );
 
   async function fetchOrders() {
-    if (!isCoupangView) {
+    if (!isLiveOrdersView) {
       onToast(`${channel} 주문 수집 기능은 준비 중입니다.`);
       return;
     }
-    if (!coupangConfigured) {
-      onToast("쿠팡 API 키를 마이페이지 > 연동 관리에서 먼저 등록해주세요.");
+    if (!hasLiveOrdersConfig) {
+      onToast(`${channel === "전체" ? "판매 채널" : channel} API 키를 마이페이지 > 연동 관리에서 먼저 등록해주세요.`);
       return;
     }
     setOrdersLoading(true);
     setOrdersError("");
     try {
-      const params = new URLSearchParams({ start: startDate, end: endDate });
-      const r = await fetch(`/api/channels/coupang/orders?${params.toString()}`, { cache: "no-store" });
-      const d = await r.json();
-      if (!r.ok) {
-        const msg = d.error || "쿠팡 주문을 조회하지 못했습니다.";
+      const params = new URLSearchParams({ start: startDate, end: endDate }).toString();
+      const tasks: Promise<CoupangOrderRow[]>[] = [];
+      const errors: string[] = [];
+
+      if ((channel === "쿠팡" || channel === "전체") && coupangConfigured) {
+        tasks.push(
+          fetch(`/api/channels/coupang/orders?${params}`, { cache: "no-store" }).then(async r => {
+            const d = await r.json();
+            if (!r.ok) {
+              errors.push(`쿠팡: ${d.error || "조회 실패"}`);
+              return [];
+            }
+            return (Array.isArray(d.orders) ? d.orders : []).map((row: CoupangOrderRow) => ({
+              ...row,
+              channel: "coupang" as const,
+            }));
+          }),
+        );
+      }
+      if ((channel === "토스쇼핑" || channel === "전체") && tossConfigured) {
+        tasks.push(
+          fetch(`/api/channels/toss/orders?${params}`, { cache: "no-store" }).then(async r => {
+            const d = await r.json();
+            if (!r.ok) {
+              errors.push(`토스쇼핑: ${d.error || "조회 실패"}`);
+              return [];
+            }
+            return (Array.isArray(d.orders) ? d.orders : []).map((row: CoupangOrderRow) => ({
+              ...row,
+              channel: "toss" as const,
+            }));
+          }),
+        );
+      }
+      if ((channel === "11번가" || channel === "전체") && elevenConfigured) {
+        tasks.push(
+          fetch(`/api/channels/11st/orders?${params}`, { cache: "no-store" }).then(async r => {
+            const d = await r.json();
+            if (!r.ok) {
+              errors.push(`11번가: ${d.error || "조회 실패"}`);
+              return [];
+            }
+            return (Array.isArray(d.orders) ? d.orders : []).map((row: CoupangOrderRow) => ({
+              ...row,
+              channel: "11st" as const,
+            }));
+          }),
+        );
+      }
+      if ((channel === "스마트스토어" || channel === "전체") && smartConfigured) {
+        tasks.push(
+          fetch(`/api/channels/smartstore/orders?${params}`, { cache: "no-store" }).then(async r => {
+            const d = await r.json();
+            if (!r.ok) {
+              errors.push(`스마트스토어: ${d.error || "조회 실패"}`);
+              return [];
+            }
+            return (Array.isArray(d.orders) ? d.orders : []).map((row: CoupangOrderRow) => ({
+              ...row,
+              channel: "smartstore" as const,
+            }));
+          }),
+        );
+      }
+
+      const results = await Promise.all(tasks);
+      const merged = results
+        .flat()
+        .sort((a, b) => (b.orderedAt || "").localeCompare(a.orderedAt || ""));
+
+      setCoupangOrders(merged);
+      setOrdersFetchedAt(new Date().toISOString());
+      setSelectedOrderKeys(new Set());
+      if (errors.length && merged.length === 0) {
+        const msg = errors.join(" / ");
         setOrdersError(msg);
         onToast(msg);
         return;
       }
-      const list: CoupangOrderRow[] = Array.isArray(d.orders) ? d.orders : [];
-      setCoupangOrders(list);
-      setOrdersFetchedAt(d.fetchedAt || new Date().toISOString());
-      setSelectedOrderKeys(new Set());
+      if (errors.length) {
+        onToast(`주문 ${merged.length}건 불러옴 · 일부 실패(${errors.join(", ")})`);
+        return;
+      }
       onToast(
         channel === "전체"
-          ? `주문 ${list.length}건을 불러왔습니다.`
-          : `쿠팡 주문 ${list.length}건을 불러왔습니다.`,
+          ? `주문 ${merged.length}건을 불러왔습니다.`
+          : `${channel} 주문 ${merged.length}건을 불러왔습니다.`,
       );
     } catch {
-      const msg = "쿠팡 주문 조회 중 네트워크 오류가 발생했습니다.";
+      const msg = "주문 조회 중 네트워크 오류가 발생했습니다.";
       setOrdersError(msg);
       onToast(msg);
     } finally {
@@ -352,6 +468,12 @@ export function ChannelOrdersPanel({
   const filteredOrders = useMemo(() => {
     const q = query.trim().toLowerCase();
     return coupangOrders.filter(o => {
+      const rowCh = o.channel || "coupang";
+      if (channel === "쿠팡" && rowCh !== "coupang") return false;
+      if (channel === "토스쇼핑" && rowCh !== "toss") return false;
+      if (channel === "11번가" && rowCh !== "11st") return false;
+      if (channel === "스마트스토어" && rowCh !== "smartstore") return false;
+      if (!isLiveOrdersView) return false;
       const key = o.shipmentBoxId || o.orderId;
       const item = o.items[0];
       const mapped = item ? findMapping(item.sellerProductName, item.vendorItemName) : undefined;
@@ -366,7 +488,7 @@ export function ChannelOrdersPanel({
         .toLowerCase()
         .includes(q);
     });
-  }, [coupangOrders, query, statusFilter, findMapping, registeredOrderKeys]);
+  }, [coupangOrders, channel, isLiveOrdersView, query, statusFilter, findMapping, registeredOrderKeys]);
 
   // Orders eligible for invoice sending (either not yet shipped in Coupang or matched with a local tracking number)
   const invoiceCandidates = useMemo(() => {
@@ -766,7 +888,7 @@ export function ChannelOrdersPanel({
             className={channel === c ? "active" : ""}
             onClick={() => {
               setChannel(c);
-              if (c !== "쿠팡" && c !== "전체") {
+              if (c !== "쿠팡" && c !== "토스쇼핑" && c !== "전체") {
                 setSelectedOrderKeys(new Set());
                 setSelectedInvoiceKeys(new Set());
               }
@@ -824,18 +946,18 @@ export function ChannelOrdersPanel({
             </div>
           </section>
 
-          <div className="fd-panel" style={{ marginTop: 18, padding: coupangOrders.length > 0 || ordersError ? "18px 20px" : "48px 20px", textAlign: coupangOrders.length > 0 || ordersError ? "left" : "center" }}>
-            {isCoupangView && ordersError ? (
+          <div className="fd-panel" style={{ marginTop: 18, padding: isLiveOrdersView && (filteredOrders.length > 0 || ordersError) ? "18px 20px" : "48px 20px", textAlign: isLiveOrdersView && (filteredOrders.length > 0 || ordersError) ? "left" : "center" }}>
+            {isLiveOrdersView && ordersError ? (
               <div style={{ padding: "12px 14px", borderRadius: 8, background: "#fff5f3", border: "1px solid #f0c9c0", color: "#8c3020", fontSize: 14, lineHeight: 1.55 }}>
-                <strong style={{ display: "block", marginBottom: 4 }}>쿠팡 주문 조회 실패</strong>
+                <strong style={{ display: "block", marginBottom: 4 }}>주문 조회 실패</strong>
                 <span>{ordersError}</span>
                 <div style={{ marginTop: 10 }}><a className="fd-text-link" href="/mypage?tab=integrations">마이페이지 &gt; 연동 관리 확인하기</a></div>
               </div>
-            ) : isCoupangView && filteredOrders.length > 0 ? (
+            ) : isLiveOrdersView && filteredOrders.length > 0 ? (
               <>
                 <div className="fd-between" style={{ marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
                   <strong style={{ fontSize: 14, color: "#203f30" }}>
-                    쿠팡 주문 {filteredOrders.length}건
+                    수집 주문 {filteredOrders.length}건
                   </strong>
                   {ordersFetchedAt && <span className="fd-caption">최근 조회: {new Date(ordersFetchedAt).toLocaleString("ko-KR")}</span>}
                 </div>
@@ -889,7 +1011,10 @@ export function ChannelOrdersPanel({
                             </td>
                             <td style={{ padding: "10px 8px", whiteSpace: "nowrap", color: "#556159" }}>{o.orderedAt.replace("T", " ").slice(0, 16)}</td>
                             <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
-                              <div style={{ fontWeight: 600 }}>{o.orderId}</div>
+                              <div style={{ display: "flex", alignItems: "center", fontWeight: 600 }}>
+                                <ChannelBadge id={o.channel || "coupang"} />
+                                <span>{o.orderId}</span>
+                              </div>
                               {o.shipmentBoxId && <div className="fd-caption">배송 {o.shipmentBoxId}</div>}
                             </td>
                             <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
@@ -937,7 +1062,7 @@ export function ChannelOrdersPanel({
                   </table>
                 </div>
               </>
-            ) : coupangConfigured && isCoupangView ? (
+            ) : hasLiveOrdersConfig && isLiveOrdersView ? (
               (() => {
                 const labelMap: Record<string, string> = {
                   coupang: "쿠팡",
@@ -957,23 +1082,23 @@ export function ChannelOrdersPanel({
                       <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap", marginBottom: 10 }}>
                         {connectedNames.map(name => (
                           <span key={name} className="fd-status approved">
-                            {name}{name === "쿠팡" ? " · 실시간" : " · 준비중"}
+                            {name} · 실시간
                           </span>
                         ))}
                       </div>
                       <p className="fd-caption" style={{ margin: 0 }}>
                         {ordersFetchedAt
                           ? "해당 기간에 수집된 주문이 없습니다."
-                          : "상단 [조회] 버튼을 눌러 주문을 불러오세요. (현재 실시간 조회: 쿠팡 지원)"}
+                          : "상단 [조회] 버튼을 눌러 주문을 불러오세요."}
                       </p>
                     </>
                   );
                 }
                 return (
                   <>
-                    <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>쿠팡 API 연동이 등록되어 있습니다.</p>
+                    <p style={{ margin: "0 0 8px", color: "#203f30", fontSize: 15, fontWeight: 700 }}>{channel} API 연동이 등록되어 있습니다.</p>
                     <p className="fd-caption" style={{ margin: "0 0 12px" }}>
-                      {ordersFetchedAt ? "해당 기간에 수집된 쿠팡 주문이 없습니다." : "상단 [조회] 버튼을 눌러 쿠팡 Wing 주문을 실시간으로 불러오세요."}
+                      {ordersFetchedAt ? `해당 기간에 수집된 ${channel} 주문이 없습니다.` : `상단 [조회] 버튼을 눌러 ${channel} 주문을 실시간으로 불러오세요.`}
                     </p>
                   </>
                 );
@@ -1043,7 +1168,10 @@ export function ChannelOrdersPanel({
                             />
                           </td>
                           <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
-                            <div style={{ fontWeight: 600 }}>{o.orderId}</div>
+                            <div style={{ display: "flex", alignItems: "center", fontWeight: 600 }}>
+                                <ChannelBadge id={o.channel || "coupang"} />
+                                <span>{o.orderId}</span>
+                              </div>
                             <div className="fd-caption">{o.receiverName}</div>
                           </td>
                           <td style={{ padding: "10px 8px" }}>
@@ -1150,7 +1278,10 @@ export function ChannelOrdersPanel({
                       <tr key={c.id} style={{ borderBottom: "1px solid #edf1eb" }}>
                         <td style={{ padding: "10px 8px", fontWeight: 700 }}>{c.kindLabel}</td>
                         <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>{c.createdAt.replace("T", " ").slice(0, 16)}</td>
-                        <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>{c.orderId}</td>
+                        <td style={{ padding: "10px 8px", whiteSpace: "nowrap" }}>
+                          <ChannelBadge id="coupang" />
+                          {c.orderId}
+                        </td>
                         <td style={{ padding: "10px 8px" }}><span className="fd-status">{c.statusLabel}</span></td>
                         <td style={{ padding: "10px 8px" }}>
                           <div style={{ fontWeight: 600 }}>{c.productName}</div>
@@ -1202,9 +1333,10 @@ export function ChannelOrdersPanel({
                 {filteredProducts.map(p => (
                   <div key={p.sellerProductId} style={{ border: "1px solid #e3e8e1", borderRadius: 10, padding: "12px 14px" }}>
                     <div className="fd-between" style={{ gap: 8, flexWrap: "wrap", marginBottom: p.items.length ? 8 : 0 }}>
-                      <div>
+                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
+                        <ChannelBadge id="coupang" />
                         <strong style={{ fontSize: 14, color: "#1f2e25" }}>{p.sellerProductName}</strong>
-                        <span className="fd-caption" style={{ marginLeft: 8 }}>#{p.sellerProductId} · {p.statusName}</span>
+                        <span className="fd-caption" style={{ marginLeft: 6 }}>#{p.sellerProductId} · {p.statusName}</span>
                       </div>
                     </div>
                     {p.items.length > 0 ? (

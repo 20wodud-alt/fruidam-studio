@@ -46,6 +46,24 @@ export const seasonalCalendarData: SeasonalProduce[] = [
   { id: "oyster", name: "통영 생굴", category: "수산", months: [11, 12, 1, 2], peakNote: "겨울철 제철 수산 · 김장·구이용", status: "active", priceDirection: "up", priceChangePct: 4.5, searchQuery: "굴" },
 ];
 
+export function currentKstMonth(now = new Date()): number {
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return kst.getUTCMonth() + 1;
+}
+
+export function deriveSeasonalStatus(
+  months: number[],
+  month: number,
+): "upcoming" | "active" | "ending" | null {
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const inNow = months.includes(month);
+  const inNext = months.includes(nextMonth);
+  if (inNow && !inNext) return "ending";
+  if (inNow) return "active";
+  if (inNext) return "upcoming";
+  return null;
+}
+
 export const yearRoundItems = [
   "사과(저장 부사)", "완숙토마토 · 대추방울토마토", "양파 · 감자", "아삭이고추 · 청양고추",
   "파프리카 · 오이", "배추 · 김치류", "국내산 표고버섯 · 새송이", "고등어 · 갈치(냉동)",
