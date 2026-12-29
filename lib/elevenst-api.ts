@@ -308,27 +308,27 @@ export async function fetchElevenStOrders(params: {
     }
   }
   const xml = decodeXmlBuffer(res.buffer, res.contentType);
-
-  if (res.status < 200 || res.status >= 300) {
-    throw new ElevenStApiError(
-      `11번가 API 호출에 실패했습니다(${res.status}). Open API Key와 허용 IP(52.87.82.133;52.5.155.132) 등록 여부를 확인해주세요.`,
-      res.status === 401 || res.status === 403 ? 400 : 502,
-    );
-  }
-
   const resultCode = extractTag(xml, "result_code") || extractTag(xml, "resultCode");
+  const resultMsg =
+    extractTag(xml, "result_text") ||
+    extractTag(xml, "resultMessage") ||
+    extractTag(xml, "message");
+
   if (resultCode && resultCode !== "0" && resultCode !== "200") {
-    const msg =
-      extractTag(xml, "result_text") ||
-      extractTag(xml, "resultMessage") ||
-      extractTag(xml, "message") ||
-      "인증 또는 IP 확인 필요";
-    if (resultCode === "-1" && msg.includes("조회") && msg.includes("없")) {
+    if (resultCode === "-1" && resultMsg.includes("조회") && resultMsg.includes("없")) {
       return { orders: [], range, fetchedAt: new Date().toISOString() };
     }
     throw new ElevenStApiError(
-      `11번가 API 오류(${resultCode}): ${msg.slice(0, 140)}`,
+      `11번가 API 오류(${resultCode}): ${(resultMsg || "인증 또는 IP 확인 필요").slice(0, 140)}`,
       400,
+    );
+  }
+
+  if (res.status < 200 || res.status >= 300) {
+    const snippet = (resultMsg || xml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).slice(0, 140);
+    throw new ElevenStApiError(
+      `11번가 API 오류(${res.status}): ${snippet || "Open API Key와 허용 IP 등록 여부를 확인해주세요."}`,
+      res.status === 401 || res.status === 403 ? 400 : 502,
     );
   }
 
