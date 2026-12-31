@@ -9,6 +9,7 @@ export type SidebarNavItem = {
   icon?: ReactNode;
   badge?: string | number;
   active?: boolean;
+  section?: string;
   onClick?: () => void;
 };
 
@@ -33,10 +34,11 @@ export function PortalSidebarLayout({
         <span className="fd-eyebrow">{eyebrow}</span>
         <h2>{title}</h2>
         <nav className="fd-portal-nav">
-          {items.map(item =>
-            item.onClick ? (
+          {items.map((item, idx) => {
+            const showSection =
+              item.section && item.section !== items[idx - 1]?.section;
+            const entry = item.onClick ? (
               <button
-                key={item.id}
                 type="button"
                 className={item.active ? "active" : ""}
                 onClick={item.onClick}
@@ -53,7 +55,6 @@ export function PortalSidebarLayout({
               </button>
             ) : (
               <a
-                key={item.id}
                 href={item.href || "#"}
                 className={item.active ? "active" : ""}
               >
@@ -67,8 +68,28 @@ export function PortalSidebarLayout({
                   <ChevronRight size={14} />
                 )}
               </a>
-            )
-          )}
+            );
+            return (
+              <div key={item.id}>
+                {showSection && (
+                  <div
+                    style={{
+                      margin: idx === 0 ? "0 0 6px" : "14px 0 6px",
+                      padding: idx === 0 ? "0 10px" : "10px 10px 0",
+                      borderTop: idx === 0 ? "none" : "1px solid #e4eae0",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      color: "#6c7b72",
+                    }}
+                  >
+                    {item.section}
+                  </div>
+                )}
+                {entry}
+              </div>
+            );
+          })}
         </nav>
         <div className="fd-portal-note">
           <span>✦</span>

@@ -460,7 +460,10 @@ export function ServiceHeader({
               <button
                 type="button"
                 className={
-                  active === "/cart" || active === "/orders/input" || active.startsWith("/orders")
+                  active === "/cart" ||
+                  active === "/orders/input" ||
+                  active.startsWith("/orders") ||
+                  active.startsWith("/supplier")
                     ? "active"
                     : ""
                 }
@@ -470,18 +473,73 @@ export function ServiceHeader({
                 주문관리 <ChevronDown size={13} />
               </button>
               <div className={`fd-nav-dropdown ${openMenu === "orders" ? "open" : ""}`}>
-                <a href="/orders/input" onClick={onNavigate}>
-                  주문입력
-                </a>
-                <a href="/orders?tab=history" onClick={onNavigate}>
-                  주문내역
-                </a>
-                <a href="/orders?tab=matching" onClick={onNavigate}>
-                  매칭내역
-                </a>
-                <a href="/orders?tab=channels" onClick={onNavigate}>
-                  채널 주문
-                </a>
+                {member?.role === "supplier" ? (
+                  <>
+                    <a href="/supplier?tab=overview" onClick={onNavigate}>
+                      대시보드
+                    </a>
+                    <a href="/supplier?tab=products" onClick={onNavigate}>
+                      상품 관리
+                    </a>
+                    <a href="/supplier?tab=orders" onClick={onNavigate}>
+                      주문·배송 관리
+                    </a>
+                    <a href="/supplier?tab=claims" onClick={onNavigate}>
+                      문제 접수
+                    </a>
+                    <a href="/supplier?tab=settlements" onClick={onNavigate}>
+                      정산 내역
+                    </a>
+                  </>
+                ) : member?.role === "admin" ? (
+                  <>
+                    <div style={{ padding: "6px 12px 2px", fontSize: 11, fontWeight: 700, color: "#6c7b72" }}>
+                      셀러 주문관리
+                    </div>
+                    <a href="/orders/input" onClick={onNavigate}>
+                      주문입력
+                    </a>
+                    <a href="/orders?tab=history" onClick={onNavigate}>
+                      주문내역
+                    </a>
+                    <a href="/orders?tab=matching" onClick={onNavigate}>
+                      매칭내역
+                    </a>
+                    <a href="/orders?tab=channels" onClick={onNavigate}>
+                      채널 주문
+                    </a>
+                    <div style={{ margin: "6px 8px 2px", borderTop: "1px solid #e7ece3", paddingTop: 6, paddingLeft: 4, fontSize: 11, fontWeight: 700, color: "#6c7b72" }}>
+                      농가 주문관리
+                    </div>
+                    <a href="/supplier?tab=overview" onClick={onNavigate}>
+                      대시보드
+                    </a>
+                    <a href="/supplier?tab=products" onClick={onNavigate}>
+                      상품 관리
+                    </a>
+                    <a href="/supplier?tab=orders" onClick={onNavigate}>
+                      주문·배송 관리
+                    </a>
+                    <a href="/supplier?tab=claims" onClick={onNavigate}>
+                      문제 접수
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <a href="/orders/input" onClick={onNavigate}>
+                      주문입력
+                    </a>
+                    <a href="/orders?tab=history" onClick={onNavigate}>
+                      주문내역
+                    </a>
+                    <a href="/orders?tab=matching" onClick={onNavigate}>
+                      매칭내역
+                    </a>
+                    <a href="/orders?tab=channels" onClick={onNavigate}>
+                      채널 주문
+                    </a>
+                  </>
+                )}
               </div>
             </div>
             <div

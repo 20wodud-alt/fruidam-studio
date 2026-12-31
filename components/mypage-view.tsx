@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, CircleHelp, Copy, CreditCard, Download, FileText, Leaf, Link2, Package, Plus, User, Wallet } from "lucide-react";
+import { ArrowRight, Check, Copy, CreditCard, Download, FileText, Link2, Plus, User, Wallet } from "lucide-react";
 import { ServiceHeader } from "@/components/service-header";
 import { ServiceFooter } from "@/components/service-footer";
 import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
@@ -8,8 +8,8 @@ import { MypageStatements } from "@/components/mypage-statements";
 import { ChannelIntegrationModal } from "@/components/channel-integration-modal";
 import { ChannelGuideModal } from "@/components/channel-guide-modal";
 import { MypageManage, type ManageTab } from "@/components/mypage-manage";
-import { isTrialActive, plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
-import { startTossPayment, startTossTrialBillingAuth } from "@/lib/toss-client";
+import { isTrialActive, plans, subscribed, won, type ChannelId, type Claim, type Member, type Purchase, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
+import { startTossPayment } from "@/lib/toss-client";
 import "@/app/commerce.css";
 
 type Tab = "profile" | "wallet" | "statements" | "plan" | "integrations" | ManageTab;
@@ -27,6 +27,7 @@ export function MypageView() {
   const [products, setProducts] = useState<SupplyProduct[]>([]);
   const [orders, setOrders] = useState<SupplyOrder[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [paymentReady, setPaymentReady] = useState(false);
   const [manageBusy, setManageBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("profile");
@@ -52,24 +53,32 @@ export function MypageView() {
     void fetch("/api/commerce", { cache: "no-store" })
       .then(r => r.json())
       .then(d => {
+        const role: Member["role"] | undefined = d.member?.role;
+        const allowedTabs = new Set<Tab>(
+          role === "seller"
+            ? ["profile", "wallet", "plan", "integrations"]
+            : role === "supplier"
+            ? ["profile", "statements", "manage-settlements"]
+            : [
+                "profile",
+                "wallet",
+                "statements",
+                "plan",
+                "integrations",
+                "manage-settlements",
+              ]
+        );
         if (q === "business") setTab("profile");
-        else if (
-          q === "wallet" ||
-          q === "statements" ||
-          q === "plan" ||
-          q === "profile" ||
-          q === "integrations" ||
-          q === "dashboard" ||
-          q === "manage-orders" ||
-          q === "manage-claims" ||
-          q === "manage-settlements"
-        ) {
-          setTab(q);
+        else if (q && allowedTabs.has(q as Tab)) {
+          setTab(q as Tab);
+        } else {
+          setTab("profile");
         }
         setMember(d.member || null);
         setProducts(Array.isArray(d.products) ? d.products : []);
         setOrders(Array.isArray(d.orders) ? d.orders : []);
         setClaims(Array.isArray(d.claims) ? d.claims : []);
+        setPurchases(Array.isArray(d.purchases) ? d.purchases : []);
         setPaymentReady(Boolean(d.paymentReady));
         if (Array.isArray(d.channelIntegrations)) setIntegrations(d.channelIntegrations);
         if (Array.isArray(d.coupangStaticIps)) setCoupangStaticIps(d.coupangStaticIps);
@@ -88,7 +97,12 @@ export function MypageView() {
   const referralUrl = typeof window !== "undefined" && referralCode ? `${window.location.origin}/login?mode=signup&code=${referralCode}` : "";
   const activePlan = member?.plan ? plans.find(p => p.id === member.plan) : null;
   const isSubscribed = member ? subscribed(member) : false;
-  const canManageSupplier = !!member && (member.role === "admin" || (member.role === "seller" && isSubscribed));
+  const isSeller = member?.role === "seller";
+  const isSupplier = member?.role === "supplier";
+  const showWallet = !!member && !isSupplier;
+  const showStatements = !!member && !isSeller;
+  const showPlan = !!member && !isSupplier;
+  const showIntegrations = !!member && !isSupplier;
 
   async function actManage(payload: Record<string, unknown>, message = "저장했습니다.") {
     if (manageBusy) return false;
@@ -140,21 +154,27 @@ export function MypageView() {
     }
   }
 
-  const mypageNavItems: SidebarNavItem[] = [
-    { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
-    { id: "wallet", label: "예치금/적립금", icon: <Wallet size={16} />, active: tab === "wallet", onClick: () => setTab("wallet") },
-    { id: "statements", label: "거래명세서", icon: <FileText size={16} />, active: tab === "statements", onClick: () => setTab("statements") },
-    { id: "plan", label: "이용권·요금제", icon: <CreditCard size={16} />, active: tab === "plan", onClick: () => setTab("plan") },
-    { id: "integrations", label: "연동 관리", icon: <Link2 size={16} />, active: tab === "integrations", onClick: () => setTab("integrations") },
-    ...(canManageSupplier
-      ? [
-          { id: "dashboard", label: "대시보드", icon: <Leaf size={16} />, active: tab === "dashboard", onClick: () => setTab("dashboard") },
-          { id: "manage-orders", label: "주문·배송 관리", icon: <Package size={16} />, active: tab === "manage-orders", onClick: () => setTab("manage-orders") },
-          { id: "manage-claims", label: "문제 접수", icon: <CircleHelp size={16} />, active: tab === "manage-claims", onClick: () => setTab("manage-claims") },
-          { id: "manage-settlements", label: "정산 내역", icon: <Wallet size={16} />, active: tab === "manage-settlements", onClick: () => setTab("manage-settlements") },
-        ]
-      : []),
-  ];
+  const mypageNavItems: SidebarNavItem[] = isSeller
+    ? [
+        { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
+        { id: "wallet", label: "예치금/적립금", icon: <Wallet size={16} />, active: tab === "wallet", onClick: () => setTab("wallet") },
+        { id: "plan", label: "이용권·요금제", icon: <CreditCard size={16} />, active: tab === "plan", onClick: () => setTab("plan") },
+        { id: "integrations", label: "연동 관리", icon: <Link2 size={16} />, active: tab === "integrations", onClick: () => setTab("integrations") },
+      ]
+    : isSupplier
+    ? [
+        { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
+        { id: "statements", label: "거래명세서", icon: <FileText size={16} />, active: tab === "statements", onClick: () => setTab("statements") },
+        { id: "manage-settlements", label: "정산 내역", icon: <Wallet size={16} />, active: tab === "manage-settlements", onClick: () => setTab("manage-settlements") },
+      ]
+    : [
+        { id: "profile", label: "회원정보", icon: <User size={16} />, active: tab === "profile", onClick: () => setTab("profile") },
+        { id: "wallet", label: "예치금/적립금", section: "셀러", icon: <Wallet size={16} />, active: tab === "wallet", onClick: () => setTab("wallet") },
+        { id: "plan", label: "이용권·요금제", section: "셀러", icon: <CreditCard size={16} />, active: tab === "plan", onClick: () => setTab("plan") },
+        { id: "integrations", label: "연동 관리", section: "셀러", icon: <Link2 size={16} />, active: tab === "integrations", onClick: () => setTab("integrations") },
+        { id: "statements", label: "거래명세서", section: "농가", icon: <FileText size={16} />, active: tab === "statements", onClick: () => setTab("statements") },
+        { id: "manage-settlements", label: "정산 내역", section: "농가", icon: <Wallet size={16} />, active: tab === "manage-settlements", onClick: () => setTab("manage-settlements") },
+      ];
 
   const depositBalance = member?.depositBalance || 0;
   const pointBalance = member?.pointBalance || 0;
@@ -347,7 +367,7 @@ export function MypageView() {
               </div>
             )}
 
-            {tab === "wallet" && (
+            {tab === "wallet" && showWallet && (
               <div className="fd-mypage-stack">
                 <section className="fd-mypage-card fd-profile-card">
                   <h3>예치금 / 적립금</h3>
@@ -412,15 +432,11 @@ export function MypageView() {
               </div>
             )}
 
-            {tab === "statements" && (
+            {tab === "statements" && showStatements && (
               <MypageStatements member={member} orders={orders} onToast={setToast} />
             )}
 
-            {canManageSupplier &&
-              (tab === "dashboard" ||
-                tab === "manage-orders" ||
-                tab === "manage-claims" ||
-                tab === "manage-settlements") && (
+            {(isSupplier || member.role === "admin") && tab === "manage-settlements" && (
                 <MypageManage
                   tab={tab}
                   member={member}
@@ -433,21 +449,29 @@ export function MypageView() {
                 />
               )}
 
-            {tab === "plan" && (() => {
+            {tab === "plan" && showPlan && (() => {
               const trialActive = isTrialActive(member);
               const nextPlan = member.nextBillingPlan ? plans.find(p => p.id === member.nextBillingPlan) : null;
               const untilDate = trialActive ? member.trialEndsAt : member.periodEnd;
+              const badgeLabel = member.role === "admin"
+                ? "운영자"
+                : trialActive
+                ? member.cancelAtPeriodEnd ? "해지 예약" : "3일 무료 체험"
+                : activePlan && isSubscribed
+                ? activePlan.name
+                : "미구독";
               const statusLabel = member.role === "admin"
-                ? "운영자 전체 권한"
+                ? "운영자 전체 권한 이용 중"
                 : trialActive
                 ? member.cancelAtPeriodEnd
-                  ? "3일 체험 (해지 예약됨)"
-                  : "3일 무료 체험 중"
+                  ? `3일 체험 해지 예약됨 (${untilDate ? new Date(untilDate).toLocaleString("ko-KR") : ""}까지 이용 가능)`
+                  : `3일 무료 체험 중 (${untilDate ? new Date(untilDate).toLocaleString("ko-KR") : ""} 종료)`
                 : isSubscribed
                 ? member.cancelAtPeriodEnd
-                  ? "구독 중 (해지 예약됨)"
-                  : "구독 이용 중"
-                : "미구독";
+                  ? `해지 예약됨 (${untilDate ? new Date(untilDate).toLocaleDateString("ko-KR") : ""}까지 이용 가능)`
+                  : `${activePlan?.name || "구독"} 이용 중`
+                : "이용 중인 멤버십이 없습니다";
+              const memberNo = member.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase();
               const cancelSub = async () => {
                 const nextPlanLabel = nextPlan ? `${nextPlan.name}(월 ${won(nextPlan.price)})` : "유료 구독";
                 const msg = trialActive
@@ -481,72 +505,118 @@ export function MypageView() {
                   setManageBusy(false);
                 }
               };
-              const startTrial = async () => {
-                setManageBusy(true);
-                try {
-                  await startTossTrialBillingAuth();
-                } catch (e) {
-                  setToast(e instanceof Error ? e.message : "카드 등록창을 열지 못했습니다.");
-                } finally {
-                  setManageBusy(false);
-                }
-              };
               return (
-                <section className="fd-mypage-card">
-                  <h3>이용권 · 요금제 현황</h3>
-                  <div className="fd-mypage-grid" style={{ marginTop: 12 }}>
-                    <div><small>현재 이용권</small><strong>{activePlan ? activePlan.name : trialActive ? "3일 무료 체험" : "미가입"}</strong></div>
-                    <div><small>구독 상태</small><strong>{statusLabel}</strong></div>
-                    <div><small>남은 상세페이지 제작 건수</small><strong>{member.credits}건</strong></div>
-                    <div><small>{trialActive ? "체험 종료 일시" : "이용 기한"}</small><strong>{untilDate ? new Date(untilDate).toLocaleString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", ...(trialActive ? { hour: "2-digit", minute: "2-digit" } : {}) }) : "없음"}</strong></div>
-                    {member.cardHint && (
-                      <div><small>등록 카드</small><strong>{member.cardHint}</strong></div>
-                    )}
-                    {(trialActive || isSubscribed) && (
+                <div className="fd-mypage-stack">
+                  <section className="fd-mypage-card fd-membership-card">
+                    <div className="fd-between" style={{ marginBottom: 14 }}>
+                      <h3 style={{ margin: 0 }}>멤버십</h3>
+                      <span className={`fd-membership-pill ${trialActive || isSubscribed || member.role === "admin" ? "active" : ""}`}>
+                        {badgeLabel}
+                      </span>
+                    </div>
+                    <dl className="fd-membership-dl">
+                      <div><dt>이름</dt><dd>{member.name === "열매담" ? "산지훅" : member.name}</dd></div>
+                      <div><dt>이메일</dt><dd>{member.email}</dd></div>
+                      <div><dt>회원번호</dt><dd>{memberNo}</dd></div>
                       <div>
-                        <small>다음 결제 안내</small>
-                        <strong>
-                          {member.cancelAtPeriodEnd
-                            ? "자동결제 중단됨 (남은 기간 후 종료)"
-                            : member.autoRenew && nextPlan
-                            ? `${nextPlan.name} · ${won(nextPlan.price)}/월 자동결제`
-                            : "수동 갱신"}
-                        </strong>
+                        <dt>계정 상태</dt>
+                        <dd><span className={member.approved || member.role === "admin" ? "fd-badge-ok" : "fd-badge-wait"}>{member.approved || member.role === "admin" ? "승인" : "승인 대기"}</span></dd>
                       </div>
-                    )}
-                  </div>
-                  {member.lastBillingError && (
-                    <p className="fd-form-error" style={{ marginTop: 12 }}>
-                      최근 자동결제 실패: {member.lastBillingError}
+                      <div><dt>현재 등급</dt><dd><strong>{activePlan && isSubscribed ? activePlan.name : trialActive ? "3일 무료 체험" : member.role === "admin" ? "운영자" : "미구독"}</strong></dd></div>
+                      <div>
+                        <dt>남은 크레딧</dt>
+                        <dd>
+                          <strong>{member.credits > 0 ? `상세페이지 ${member.credits}건` : "없음"}</strong>
+                          {trialActive && <span className="fd-membership-hint"> · 체험 중 미리보기 1개 · AI 이미지 3회</span>}
+                          {!trialActive && activePlan && isSubscribed && <span className="fd-membership-hint"> · 제작 건당 AI 이미지 {activePlan.id === "single" ? 3 : 5}회</span>}
+                        </dd>
+                      </div>
+                      {untilDate && (
+                        <div>
+                          <dt>{trialActive ? "체험 종료" : "이용 기한"}</dt>
+                          <dd>{new Date(untilDate).toLocaleString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", ...(trialActive ? { hour: "2-digit", minute: "2-digit" } : {}) })}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    <p className="fd-membership-foot">
+                      체험·정기결제·카드·해지는 아래 <b>결제 · 카드</b>에서 확인하세요. 크레딧은 결제일마다 다시 채워집니다(체험은 72시간 동안 1회). <a href="/pricing">요금표 보기 →</a>
                     </p>
-                  )}
-                  <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}>
-                    <a className="fd-button small" href="/pricing"><CreditCard size={15} /> 요금제 보기</a>
-                    <a className="fd-button small outline" href="/studio">상세페이지 스튜디오 열기</a>
-                    {!member.trialUsed && !isSubscribed && paymentReady && member.role !== "admin" && (
-                      <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void startTrial()}>
-                        3일 무료 체험 시작 (카드 등록)
-                      </button>
+                  </section>
+
+                  <section className="fd-mypage-card fd-membership-card">
+                    <h3 style={{ marginBottom: 14 }}>결제 · 카드</h3>
+                    <dl className="fd-membership-dl">
+                      <div><dt>상태</dt><dd><strong>{statusLabel}</strong></dd></div>
+                      <div><dt>등록 카드</dt><dd>{member.cardHint ? <strong>{member.cardHint}</strong> : "미등록"}</dd></div>
+                      {(trialActive || isSubscribed) && (
+                        <div>
+                          <dt>다음 결제</dt>
+                          <dd>
+                            {member.cancelAtPeriodEnd
+                              ? "자동결제 중단됨 (남은 기간 후 종료)"
+                              : member.autoRenew && nextPlan
+                              ? `${nextPlan.name} · ${won(nextPlan.price)}/월 자동결제`
+                              : "수동 갱신"}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    {member.lastBillingError && (
+                      <p className="fd-form-error" style={{ marginTop: 12 }}>
+                        최근 자동결제 실패: {member.lastBillingError}
+                      </p>
                     )}
-                    {(trialActive || (isSubscribed && member.plan && member.plan !== "single")) && !member.cancelAtPeriodEnd && (
-                      <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void cancelSub()}>
-                        {trialActive ? "체험 해지 (자동전환 취소)" : "구독 해지 예약"}
-                      </button>
-                    )}
-                    {member.cancelAtPeriodEnd && member.cardHint && (trialActive || isSubscribed) && (
-                      <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void resumeSub()}>
-                        해지 예약 철회
-                      </button>
-                    )}
-                  </div>
-                  <p className="fd-caption" style={{ marginTop: 12 }}>
-                    3일 무료 체험 및 모든 월 구독 요금제는 해지하더라도 남은 이용 기간 끝까지 혜택을 그대로 이용할 수 있으며, 다음 결제일부터 청구되지 않습니다.
-                  </p>
-                </section>
+
+                    <div className="fd-membership-actions">
+                      {!trialActive && !isSubscribed && member.role !== "admin" ? (
+                        <a className="fd-button small" href={`/pricing/checkout?plan=basic&mode=${member.trialUsed ? "paid" : "trial"}`}>
+                          <CreditCard size={15} /> {member.trialUsed ? "멤버십 시작하기" : "카드 등록 · 3일 무료 체험"}
+                        </a>
+                      ) : (
+                        <a className="fd-button small" href="/pricing"><CreditCard size={15} /> 요금제 변경·보기</a>
+                      )}
+                      <a className="fd-button small outline" href="/studio">상세페이지 스튜디오</a>
+                      {(trialActive || (isSubscribed && member.plan && member.plan !== "single")) && !member.cancelAtPeriodEnd && (
+                        <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void cancelSub()}>
+                          {trialActive ? "체험 해지 (자동전환 취소)" : "구독 해지 예약"}
+                        </button>
+                      )}
+                      {member.cancelAtPeriodEnd && member.cardHint && (trialActive || isSubscribed) && (
+                        <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void resumeSub()}>
+                          해지 예약 철회
+                        </button>
+                      )}
+                    </div>
+
+                    <details className="fd-membership-history">
+                      <summary>결제 내역 · 최근 {purchases.length}건</summary>
+                      {purchases.length ? (
+                        <div className="fd-membership-history-list">
+                          {purchases.slice(0, 10).map(p => {
+                            const pl = plans.find(x => x.id === p.plan);
+                            return (
+                              <div key={p.id} className="fd-membership-history-row">
+                                <span>{new Date(p.createdAt).toLocaleDateString("ko-KR")}</span>
+                                <strong>{pl ? pl.name : p.plan}</strong>
+                                <span>{won(p.amount)}</span>
+                                <span className={`fd-status ${p.status === "paid" ? "approved" : ""}`}>
+                                  {p.status === "paid" ? "결제 완료" : p.status === "cancelled" ? "취소" : "대기"}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="fd-caption" style={{ margin: "10px 0 0" }}>아직 결제 내역이 없습니다.</p>
+                      )}
+                    </details>
+                  </section>
+                </div>
               );
             })()}
 
-            {tab === "integrations" && (
+            {tab === "integrations" && showIntegrations && (
               <section className="fd-mypage-card">
                 <div className="fd-between" style={{ alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
                   <h3 style={{ margin: 0 }}>판매 채널 연동 관리</h3>
