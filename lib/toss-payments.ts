@@ -1,4 +1,22 @@
 const TOSS_API_BASE = "https://api.tosspayments.com/v1/payments";
+const TOSS_BILLING_BASE = "https://api.tosspayments.com/v1/billing";
+
+export type TossBillingKeyResponse = {
+  mId?: string;
+  customerKey: string;
+  authenticatedAt?: string;
+  method?: string;
+  billingKey: string;
+  cardCompany?: string;
+  cardNumber?: string;
+  card?: {
+    issuerCode?: string;
+    acquirerCode?: string;
+    number?: string;
+    cardType?: string;
+    ownerType?: string;
+  };
+};
 
 export type TossVirtualAccount = {
   accountNumber: string;
@@ -99,6 +117,45 @@ export async function tossGetPayment(paymentKey: string) {
       headers: {
         Authorization: getTossAuthHeader(),
       },
+    }
+  );
+  return parseTossResponse<TossPaymentResponse>(response);
+}
+
+export async function tossIssueBillingKey(input: {
+  authKey: string;
+  customerKey: string;
+}) {
+  const response = await fetch(`${TOSS_BILLING_BASE}/authorizations/issue`, {
+    method: "POST",
+    headers: {
+      Authorization: getTossAuthHeader(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+  return parseTossResponse<TossBillingKeyResponse>(response);
+}
+
+export async function tossChargeBillingKey(input: {
+  billingKey: string;
+  customerKey: string;
+  amount: number;
+  orderId: string;
+  orderName: string;
+  customerEmail?: string;
+  customerName?: string;
+}) {
+  const { billingKey, ...body } = input;
+  const response = await fetch(
+    `${TOSS_BILLING_BASE}/${encodeURIComponent(billingKey)}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: getTossAuthHeader(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
     }
   );
   return parseTossResponse<TossPaymentResponse>(response);

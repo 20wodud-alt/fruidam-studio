@@ -13,7 +13,7 @@ export function normalizeSupplyCategory(category: string) {
 }
 export const supplierBusinessTypes={farm:"농가",store:"직매장",distributor:"유통업체",other:"기타"};
 export type SupplierApplication={businessType:keyof typeof supplierBusinessTypes|"";representative:string;phone:string;address:string;businessNumber:string;mainProducts:string;introduction:string;brandName?:string;businessCategory?:string;tel?:string;fax?:string;orderEmail?:string;settlementEmail?:string;openingDate?:string;zipCode?:string;detailAddress?:string;businessVerified?:boolean;referralCode?:string;referralSource?:string;marketingAgreed?:boolean;updatedAt?:string};
-export type Member = { id: string; email: string; name: string; role: Role; createdAt: string; approved: boolean; commission: number; plan?: PlanId; credits: number; periodEnd?: string; unlocked: string[]; projects: string[]; trialProject?: string; teamId?: string; awaitingSignup?:boolean; supplierApplication?:SupplierApplication; depositBalance?: number; pointBalance?: number };
+export type Member = { id: string; email: string; name: string; role: Role; createdAt: string; approved: boolean; commission: number; plan?: PlanId; credits: number; periodEnd?: string; unlocked: string[]; projects: string[]; trialProject?: string; teamId?: string; awaitingSignup?:boolean; supplierApplication?:SupplierApplication; depositBalance?: number; pointBalance?: number; trialStartedAt?: string; trialEndsAt?: string; trialUsed?: boolean; billingKey?: string; customerKey?: string; cardHint?: string; autoRenew?: boolean; cancelAtPeriodEnd?: boolean; canceledAt?: string; nextBillingPlan?: PlanId; lastBillingError?: string };
 export type WalletKind = "deposit" | "point";
 export type WalletActionKind = "charge" | "use" | "refund" | "reward" | "charge_request" | "refund_request";
 export type WalletTransaction = { id: string; memberId: string; wallet: WalletKind; kind: WalletActionKind; amount: number; balanceAfter: number; orderNo?: string; memo: string; status?: "pending" | "completed" | "rejected"; createdAt: string };
@@ -33,14 +33,20 @@ export type ChannelId = "coupang" | "smartstore" | "11st" | "toss";
 export type ChannelIntegration = { channel: ChannelId; enabled: boolean; apiKey: string; secretKey?: string; vendorId?: string; updatedAt: string };
 export type CommerceState = { members: Member[]; products: SupplyProduct[]; orders: SupplyOrder[]; claims: Claim[]; notices: Notice[]; purchases: Purchase[]; imageUsage: Record<string, number>; downloads: Record<string, string[]>; projectProducts: Record<string, string>; productMappings?: ProductMapping[]; channelIntegrations?: Record<string, ChannelIntegration[]>; walletTransactions?: WalletTransaction[]; version: 1 };
 export const emptyCommerce = (): CommerceState => ({ version: 1, members: [], products: [], orders: [], claims: [], notices: [], purchases: [], imageUsage: {}, downloads: {}, projectProducts: {} });
-export function subscribed(member: Member, now = Date.now()) { return !!member.periodEnd && new Date(member.periodEnd).getTime() > now; }
+export function isTrialActive(member: Member, now = Date.now()) { return !!member.trialEndsAt && new Date(member.trialEndsAt).getTime() > now && (!member.plan || member.plan === "single"); }
+export function subscribed(member: Member, now = Date.now()) { return (!!member.periodEnd && new Date(member.periodEnd).getTime() > now) || isTrialActive(member, now); }
 export function imageLimitForMember(member: Member | null | undefined, now = Date.now()) { return member?.role === "admin" ? Infinity : member && subscribed(member, now) && member.plan && member.plan !== "single" ? 5 : 3; }
 export function extraImagePriceForMember(member: Member | null | undefined, now = Date.now()) {
   const planId = member && subscribed(member, now) && member.plan ? member.plan : "single";
   return plans.find(p => p.id === planId)?.extraImagePrice ?? 650;
 }
 export function canOrder(member: Member, productId: string) { return subscribed(member) || member.unlocked.includes(productId); }
-export function publicMember(member: Member) { return { ...member }; }
+export function publicMember(member: Member): Member {
+  const safe = { ...member };
+  delete safe.billingKey;
+  delete safe.customerKey;
+  return safe;
+}
 export const sampleProducts: SupplyProduct[] = [
   { id: "sample-apple", supplierId: "sample", supplier: "산지 직매장 입점 예시", name: "아삭함을 담은 제철 사과", category: "과일", origin: "국내산 · 산지 등록 예시", features: "상품 사진과 특징을 등록하면\n나만의 판매 페이지로 연결됩니다.", image: "/photos/fruit-apple.webp", options: [{ id: "3kg", label: "가정용 3kg", price: 0, stock: 0 }, { id: "5kg", label: "가정용 5kg", price: 0, stock: 0 }], cutoff: "12:00", shipping: "공급처 출고 일정에 따라 배송", status: "approved", updatedAt: "2026-11-02", demo: true },
   { id: "sample-citrus", supplierId: "sample", supplier: "산지 직매장 입점 예시", name: "햇살을 머금은 감귤", category: "과일", origin: "국내산 · 산지 등록 예시", features: "등록된 상품 정보로 상세페이지를 만들고\n판매 후 공급처에 발주하세요.", image: "/photos/fruit-citrus.webp", options: [{ id: "3kg", label: "가정용 3kg", price: 0, stock: 0 }], cutoff: "12:00", shipping: "공급처 직접 배송", status: "approved", updatedAt: "2026-11-02", demo: true },

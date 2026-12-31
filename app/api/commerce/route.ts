@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { currentMember, requireMember, sameOrigin } from "@/lib/commerce-auth";
 import { CommerceError, commerceAccess } from "@/lib/commerce-store";
-import { optionName, orderLabels, plans, sampleProducts, subscribed, won, type CommerceState, type Member, type SupplyProduct } from "@/lib/commerce";
+import { optionName, orderLabels, plans, publicMember, sampleProducts, subscribed, won, type CommerceState, type Member, type SupplyProduct } from "@/lib/commerce";
 import { isTossConfigured } from "@/lib/toss-payments";
 import { studioAccess } from "@/lib/studio-store";
 import { generateSections, type Product, type StudioProject } from "@/lib/studio";
@@ -24,14 +24,15 @@ function number(value:unknown,min:number,max:number){const n=Number(value);if(!N
 function notice(state:CommerceState,memberId:string,title:string,body:string){state.notices.unshift({id:randomUUID(),memberId,title,body,createdAt:new Date().toISOString(),read:false});}
 function ownedOrder(state:CommerceState,id:string,member:Member){const order=state.orders.find(o=>o.id===id);if(!order || (member.role!=="admin"&&order.sellerId!==member.id&&order.supplierId!==member.id))throw new CommerceError("주문을 찾을 수 없습니다.",404);return order;}
 function snapshot(state:CommerceState,member:Member|null){
-  const members=member?.role==="admin"?state.members:[];
-  const operatorEmail=member?.role==="admin"?(process.env.FRUIDAM_ADMIN_NOTIFICATION_EMAIL||process.env.FRUIDAM_OWNER_EMAIL||"").trim().toLowerCase():undefined;
-  const permitted=approvedAccess(member);
-  const products=state.products.filter(p=>p.status==="approved" || member?.role==="admin" || p.supplierId===member?.id).map(p=>permitted?p:publicProduct(p));
-  const productMappings=permitted&&member?(state.productMappings||[]).filter(m=>member.role==="admin"||m.memberId===member.id):[];
-  const channelIntegrations=permitted&&member?(state.channelIntegrations?.[member.id]||[]).map(c=>({channel:c.channel,enabled:c.enabled,configured:Boolean(c.apiKey),apiKeyHint:c.apiKey?`••••${c.apiKey.slice(-4)}`:"",vendorId:c.vendorId||"",updatedAt:c.updatedAt})):[];
-  const walletTransactions=member?(state.walletTransactions||[]).filter(t=>t.memberId===member.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[];
-  return {member,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&member?state.orders.filter(o=>member.role==="admin"||o.sellerId===member.id||o.supplierId===member.id).map(o=>member.role==="seller"||member.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&member?state.claims.filter(c=>member.role==="admin"||c.sellerId===member.id||c.supplierId===member.id):[],notices:member?state.notices.filter(n=>n.memberId===member.id).slice(0,100):[],purchases:permitted&&member?state.purchases.filter(p=>p.memberId===member.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:isTossConfigured(),coupangStaticIps:getCoupangStaticIps(),coupangProxyReady:Boolean(getCoupangProxyUrl()),notificationReady:{email:false,kakao:false,sms:false}};
+  const freshMember=member?state.members.find(m=>m.id===member.id)||member:null;
+  const members=freshMember?.role==="admin"?state.members.map(publicMember):[];
+  const operatorEmail=freshMember?.role==="admin"?(process.env.FRUIDAM_ADMIN_NOTIFICATION_EMAIL||process.env.FRUIDAM_OWNER_EMAIL||"").trim().toLowerCase():undefined;
+  const permitted=approvedAccess(freshMember);
+  const products=state.products.filter(p=>p.status==="approved" || freshMember?.role==="admin" || p.supplierId===freshMember?.id).map(p=>permitted?p:publicProduct(p));
+  const productMappings=permitted&&freshMember?(state.productMappings||[]).filter(m=>freshMember.role==="admin"||m.memberId===freshMember.id):[];
+  const channelIntegrations=permitted&&freshMember?(state.channelIntegrations?.[freshMember.id]||[]).map(c=>({channel:c.channel,enabled:c.enabled,configured:Boolean(c.apiKey),apiKeyHint:c.apiKey?`••••${c.apiKey.slice(-4)}`:"",vendorId:c.vendorId||"",updatedAt:c.updatedAt})):[];
+  const walletTransactions=freshMember?(state.walletTransactions||[]).filter(t=>t.memberId===freshMember.id).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)):[];
+  return {member:freshMember?publicMember(freshMember):null,products,samples:permitted?sampleProducts:sampleProducts.map(publicProduct),members,operatorEmail,orders:permitted&&freshMember?state.orders.filter(o=>freshMember.role==="admin"||o.sellerId===freshMember.id||o.supplierId===freshMember.id).map(o=>freshMember.role==="seller"||freshMember.role==="admin"?o:{...o,sellerId:""}):[],claims:permitted&&freshMember?state.claims.filter(c=>freshMember.role==="admin"||c.sellerId===freshMember.id||c.supplierId===freshMember.id):[],notices:freshMember?state.notices.filter(n=>n.memberId===freshMember.id).slice(0,100):[],purchases:permitted&&freshMember?state.purchases.filter(p=>p.memberId===freshMember.id):[],productMappings,channelIntegrations,walletTransactions,paymentReady:isTossConfigured(),coupangStaticIps:getCoupangStaticIps(),coupangProxyReady:Boolean(getCoupangProxyUrl()),notificationReady:{email:false,kakao:false,sms:false}};
 }
 export async function GET(){try{const member=await currentMember();return NextResponse.json(snapshot(await commerceAccess(),member),{headers:{"Cache-Control":"no-store"}});}catch(error){return failure(error);}}
 function failure(error:unknown){return NextResponse.json({error:error instanceof CommerceError?error.message:"서비스 요청을 처리하지 못했습니다. 다시 확인해주세요."},{status:error instanceof CommerceError?error.status:503});}

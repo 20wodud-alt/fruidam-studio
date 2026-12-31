@@ -98,6 +98,13 @@
     - 네이버 스마트스토어 실시간 연동: `lib/smartstore-api.ts`, `app/api/channels/smartstore/orders/route.ts` (`bcryptjs` 전자서명 OAuth2 + `last-changed-statuses` → `product-orders/query`, Fixie 프록시 공용 재사용)
     - `components/channel-integration-modal.tsx` · `components/mypage-view.tsx`: 4개 채널 모두 `저장하고 바로 확인` 자동 검증 및 `연동 테스트` 버튼 활성화. *(참고: 로컬 `.env.local`에 `COUPANG_STATIC_IPS` 추가 완료, `FIXIE_URL`은 Vercel Production에만 설정됨)*
     - 실연동 확인 결과 (2026-12-29): **쿠팡 · 토스쇼핑** Fixie 무료(`52.87.82.133`, `52.5.155.132`)로 정상 작동 확인. **네이버 스마트스토어** `스마트미샵` 휴면 해제 → `2024wodud` 통합매니저 위임 → 커머스 API센터 `산지훅` 앱 + IP 2개 등록 완료. **11번가**는 코드·키·IP 완료됐으나 11번가 방화벽이 Fixie `US East` 해외 IP를 `connection reset` 차단 중(추후 AWS Lightsail 서울 리전 고정 IP 전환 시 해결). *(모든 비밀키 미기재)*
+16. **3일 무료 체험 카드 등록(빌링키) · 요금제 선택 자동 전환 · 남은 기간 유지 해지 구현 (2026-12-30)**
+    - `lib/commerce.ts` · `app/api/commerce/route.ts`: `Member` 구독/체험 필드 추가(`trialStartedAt`, `trialEndsAt`, `trialUsed`, `billingKey`, `customerKey`, `cardHint`, `autoRenew`, `cancelAtPeriodEnd`, `canceledAt`, `nextBillingPlan`, `lastBillingError`), `isTrialActive()` 반영 및 `publicMember()`로 `billingKey`/`customerKey` 클라이언트 응답 완전 제거
+    - `lib/toss-payments.ts` · `lib/toss-client.ts`: 토스페이먼츠 자동결제(빌링키) `requestBillingAuth` · `tossIssueBillingKey` · `tossChargeBillingKey` 추가
+    - 신규 API 라우트: `app/api/payments/toss/billing/{prepare,issue}/route.ts`(체험 시작 시 전환 요금제 `basic`/`season`/`team` 선택 저장), `app/api/subscriptions/{cancel,resume}/route.ts`, `app/api/cron/billing/route.ts` (`CRON_SECRET` 보호) 및 `vercel.json` 일 1회 크론(`0 0 * * *` UTC = 매일 09:00 KST) 추가
+    - 신규 콜백 페이지 & UI: `app/payments/toss/billing/success/page.tsx`, `/pricing` `카드로 3일 무료 체험` 배너 내 전환 요금제 선택 드롭다운 및 결제 모달 내 무료 체험 버튼(`components/commerce-app.tsx`), `/mypage?tab=plan` 체험/카드/다음 결제 안내 및 **`체험 해지 (자동전환 취소)` / `구독 해지 예약` / `해지 예약 철회`**(`components/mypage-view.tsx`)
+    - 체험 중 허용 범위: 기존 체험 제한(상세페이지 미리보기 1개 · AI 이미지 3회) 유지, 3일 후 선택한 요금제로 자동 전환 시 해당 요금제 혜택 적용
+    - 주의(운영 전 필요): 테스트 키로 사전 테스트 가능하며, 실제 자동결제 청구는 **토스페이먼츠 정기결제(빌링) 계약** + **라이브 키** + Vercel **`CRON_SECRET`** 환경변수 설정 완료 후 작동합니다.
 15. **연동 가이드북 팝업 · 2단 `상품 연결` · 예상 결제액 바 · `자동 발주` 토글 (2026-12-29)**
     - `components/channel-guide-modal.tsx` 신규 · `app/guide/channels/page.tsx` 신규: 4개 마켓 3단계 그림 가이드(개인정보 노출 0%), 연결 팝업 옆 **나란히 2개 팝업(`inline`)** 지원
     - 채널 순서 전 화면 통일: **`쿠팡 → 스마트스토어 → 토스쇼핑 → 11번가`**

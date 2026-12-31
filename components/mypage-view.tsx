@@ -8,8 +8,8 @@ import { MypageStatements } from "@/components/mypage-statements";
 import { ChannelIntegrationModal } from "@/components/channel-integration-modal";
 import { ChannelGuideModal } from "@/components/channel-guide-modal";
 import { MypageManage, type ManageTab } from "@/components/mypage-manage";
-import { plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
-import { startTossPayment } from "@/lib/toss-client";
+import { isTrialActive, plans, subscribed, won, type ChannelId, type Claim, type Member, type SupplyOrder, type SupplyProduct, type WalletKind, type WalletTransaction } from "@/lib/commerce";
+import { startTossPayment, startTossTrialBillingAuth } from "@/lib/toss-client";
 import "@/app/commerce.css";
 
 type Tab = "profile" | "wallet" | "statements" | "plan" | "integrations" | ManageTab;
@@ -433,21 +433,118 @@ export function MypageView() {
                 />
               )}
 
-            {tab === "plan" && (
-              <section className="fd-mypage-card">
-                <h3>이용권 · 요금제 현황</h3>
-                <div className="fd-mypage-grid" style={{ marginTop: 12 }}>
-                  <div><small>현재 이용권</small><strong>{activePlan ? activePlan.name : "무료 체험"}</strong></div>
-                  <div><small>구독 상태</small><strong>{member.role === "admin" ? "운영자 전체 권한" : isSubscribed ? "구독 이용 중" : "미구독"}</strong></div>
-                  <div><small>남은 상세페이지 제작 건수</small><strong>{member.credits}건</strong></div>
-                  <div><small>이용 기한</small><strong>{member.periodEnd ? new Date(member.periodEnd).toLocaleDateString("ko-KR") : "가입 후 기본 체험"}</strong></div>
-                </div>
-                <div style={{ marginTop: 18, display: "flex", gap: 10 }}>
-                  <a className="fd-button small" href="/pricing"><CreditCard size={15} /> 요금제 보기</a>
-                  <a className="fd-button small outline" href="/studio">상세페이지 스튜디오 열기</a>
-                </div>
-              </section>
-            )}
+            {tab === "plan" && (() => {
+              const trialActive = isTrialActive(member);
+              const nextPlan = member.nextBillingPlan ? plans.find(p => p.id === member.nextBillingPlan) : null;
+              const untilDate = trialActive ? member.trialEndsAt : member.periodEnd;
+              const statusLabel = member.role === "admin"
+                ? "운영자 전체 권한"
+                : trialActive
+                ? member.cancelAtPeriodEnd
+                  ? "3일 체험 (해지 예약됨)"
+                  : "3일 무료 체험 중"
+                : isSubscribed
+                ? member.cancelAtPeriodEnd
+                  ? "구독 중 (해지 예약됨)"
+                  : "구독 이용 중"
+                : "미구독";
+              const cancelSub = async () => {
+                const nextPlanLabel = nextPlan ? `${nextPlan.name}(월 ${won(nextPlan.price)})` : "유료 구독";
+                const msg = trialActive
+                  ? `해지 예약하면 ${nextPlanLabel}으로 자동 전환되지 않습니다.\n남은 무료 체험 기간(${untilDate ? new Date(untilDate).toLocaleString("ko-KR") : ""})은 끝까지 이용할 수 있습니다.\n해지 예약할까요?`
+                  : `해지 예약하면 다음 달 자동결제가 중단됩니다.\n남은 이용 기간(${untilDate ? new Date(untilDate).toLocaleDateString("ko-KR") : ""})까지는 모든 혜택을 그대로 이용할 수 있습니다.\n해지 예약할까요?`;
+                if (!window.confirm(msg)) return;
+                setManageBusy(true);
+                try {
+                  const r = await fetch("/api/subscriptions/cancel", { method: "POST" });
+                  const d = await r.json();
+                  if (!r.ok) throw new Error(d.error || "해지 예약에 실패했습니다.");
+                  if (d.member) setMember(d.member);
+                  setToast("해지 예약이 완료되었습니다. 남은 기간 동안 계속 이용할 수 있습니다.");
+                } catch (e) {
+                  setToast(e instanceof Error ? e.message : "해지 예약에 실패했습니다.");
+                } finally {
+                  setManageBusy(false);
+                }
+              };
+              const resumeSub = async () => {
+                setManageBusy(true);
+                try {
+                  const r = await fetch("/api/subscriptions/resume", { method: "POST" });
+                  const d = await r.json();
+                  if (!r.ok) throw new Error(d.error || "해지 철회에 실패했습니다.");
+                  if (d.member) setMember(d.member);
+                  setToast("자동결제가 다시 켜졌습니다.");
+                } catch (e) {
+                  setToast(e instanceof Error ? e.message : "해지 철회에 실패했습니다.");
+                } finally {
+                  setManageBusy(false);
+                }
+              };
+              const startTrial = async () => {
+                setManageBusy(true);
+                try {
+                  await startTossTrialBillingAuth();
+                } catch (e) {
+                  setToast(e instanceof Error ? e.message : "카드 등록창을 열지 못했습니다.");
+                } finally {
+                  setManageBusy(false);
+                }
+              };
+              return (
+                <section className="fd-mypage-card">
+                  <h3>이용권 · 요금제 현황</h3>
+                  <div className="fd-mypage-grid" style={{ marginTop: 12 }}>
+                    <div><small>현재 이용권</small><strong>{activePlan ? activePlan.name : trialActive ? "3일 무료 체험" : "미가입"}</strong></div>
+                    <div><small>구독 상태</small><strong>{statusLabel}</strong></div>
+                    <div><small>남은 상세페이지 제작 건수</small><strong>{member.credits}건</strong></div>
+                    <div><small>{trialActive ? "체험 종료 일시" : "이용 기한"}</small><strong>{untilDate ? new Date(untilDate).toLocaleString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit", ...(trialActive ? { hour: "2-digit", minute: "2-digit" } : {}) }) : "없음"}</strong></div>
+                    {member.cardHint && (
+                      <div><small>등록 카드</small><strong>{member.cardHint}</strong></div>
+                    )}
+                    {(trialActive || isSubscribed) && (
+                      <div>
+                        <small>다음 결제 안내</small>
+                        <strong>
+                          {member.cancelAtPeriodEnd
+                            ? "자동결제 중단됨 (남은 기간 후 종료)"
+                            : member.autoRenew && nextPlan
+                            ? `${nextPlan.name} · ${won(nextPlan.price)}/월 자동결제`
+                            : "수동 갱신"}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+                  {member.lastBillingError && (
+                    <p className="fd-form-error" style={{ marginTop: 12 }}>
+                      최근 자동결제 실패: {member.lastBillingError}
+                    </p>
+                  )}
+                  <div style={{ marginTop: 18, display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <a className="fd-button small" href="/pricing"><CreditCard size={15} /> 요금제 보기</a>
+                    <a className="fd-button small outline" href="/studio">상세페이지 스튜디오 열기</a>
+                    {!member.trialUsed && !isSubscribed && paymentReady && member.role !== "admin" && (
+                      <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void startTrial()}>
+                        3일 무료 체험 시작 (카드 등록)
+                      </button>
+                    )}
+                    {(trialActive || (isSubscribed && member.plan && member.plan !== "single")) && !member.cancelAtPeriodEnd && (
+                      <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void cancelSub()}>
+                        {trialActive ? "체험 해지 (자동전환 취소)" : "구독 해지 예약"}
+                      </button>
+                    )}
+                    {member.cancelAtPeriodEnd && member.cardHint && (trialActive || isSubscribed) && (
+                      <button type="button" className="fd-button small outline" disabled={manageBusy} onClick={() => void resumeSub()}>
+                        해지 예약 철회
+                      </button>
+                    )}
+                  </div>
+                  <p className="fd-caption" style={{ marginTop: 12 }}>
+                    3일 무료 체험 및 모든 월 구독 요금제는 해지하더라도 남은 이용 기간 끝까지 혜택을 그대로 이용할 수 있으며, 다음 결제일부터 청구되지 않습니다.
+                  </p>
+                </section>
+              );
+            })()}
 
             {tab === "integrations" && (
               <section className="fd-mypage-card">

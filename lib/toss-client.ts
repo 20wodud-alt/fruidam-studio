@@ -16,6 +16,14 @@ type TossSdkInstance = {
       validHours?: number;
     }
   ) => Promise<void>;
+  requestBillingAuth: (
+    method: "카드",
+    params: {
+      customerKey: string;
+      successUrl: string;
+      failUrl: string;
+    }
+  ) => Promise<void>;
 };
 
 declare global {
@@ -84,5 +92,29 @@ export async function startTossPayment(input: {
     successUrl: `${window.location.origin}/payments/toss/success`,
     failUrl: `${window.location.origin}/payments/toss/fail`,
     ...(input.method === "가상계좌" ? { validHours: 24 } : {}),
+  });
+}
+
+export async function startTossTrialBillingAuth(plan: "basic" | "season" | "team" = "basic") {
+  const res = await fetch("/api/payments/toss/billing/prepare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan }),
+  });
+  const prep = await res.json();
+  if (!res.ok) {
+    throw new Error(prep.error || "카드 등록 준비에 실패했습니다.");
+  }
+
+  await loadTossSdk();
+  if (!window.TossPayments) {
+    throw new Error("토스페이먼츠 SDK를 초기화하지 못했습니다.");
+  }
+
+  const toss = window.TossPayments(prep.clientKey);
+  await toss.requestBillingAuth("카드", {
+    customerKey: prep.customerKey,
+    successUrl: `${window.location.origin}/payments/toss/billing/success?plan=${encodeURIComponent(prep.plan || plan)}`,
+    failUrl: `${window.location.origin}/payments/toss/fail?mode=billing`,
   });
 }
