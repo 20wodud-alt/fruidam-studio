@@ -1,20 +1,20 @@
 import {twoLineCopyGuide} from "./copy-rhythm";
-import {elementText} from "./element-style";
+import {bodyItemIndex, elementText} from "./element-style";
 import type {StudioProject} from "./studio";
 export type TextEditScope={target:string;text:string;lineCount?:number;hook:boolean};
 export function textEditScope(project:StudioProject,sectionId:string,target:string,request:string,selectedHook=false):TextEditScope|undefined{
   const section=project.sections.find(s=>s.id===sectionId);
   if(!section){if(selectedHook)throw new Error("후킹할 페이지를 선택해주세요.");return;}
-  const isText=(key:string)=>["title","body","kicker"].includes(key)||section.elements?.some(e=>`extra:${e.id}`===key&&(e.type==="text"||e.type==="badge"));
+  const isText=(key:string)=>["title","body","kicker"].includes(key)||bodyItemIndex(key)!==null||section.elements?.some(e=>`extra:${e.id}`===key&&(e.type==="text"||e.type==="badge"));
   if(selectedHook){
     if(!isText(target))throw new Error("선택 후킹은 글 박스를 선택한 뒤 사용해주세요.");
     const text=elementText(section,target);if(!text.trim())throw new Error("후킹으로 바꿀 문구가 있는 글 박스를 선택해주세요.");
     return {target,text,hook:true};
   }
-  if(/가지|항목|\d+\s*개|전체|모든|모두|전부|\d+\s*페이지|사진|이미지|키워|크게|작게|크기|폰트|색상|정렬|이동|위치|배경|테마|레이아웃|복제|삭제|추가/.test(request))return;
-  if(!/후킹|다른\s*(?:글|문구|카피)|다시.*(?:써|작성)|새로.*(?:써|작성)|재작성|간결|(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*줄|요약|짧게|다듬|작성|써줘/.test(request))return;
+  if(/가지|\d+\s*(?:개|항목)|전체|모든|모두|전부|\d+\s*페이지|사진|이미지|키워|크게|작게|크기|폰트|색상|정렬|이동|위치|배경|테마|레이아웃|복제|삭제|추가/.test(request))return;
   const named=[...(/제목|메인\s*(?:문구|카피)/.test(request)?["title"]:[]),...(/본문|설명글/.test(request)?["body"]:[]),...(/서브\s*카피|보조\s*문구/.test(request)?["kicker"]:[])];
   if(named.length>1)return;
+  if(!named[0]&&!isText(target)&&!/후킹|다른\s*(?:글|문구|카피)|다시.*(?:써|작성)|새로.*(?:써|작성)|재작성|간결|(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*줄|요약|짧게|다듬|작성|써줘|바꿔|수정|고쳐/.test(request))return;
   const chosen=named[0]||(isText(target)?target:"title"),lines=request.match(/(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*줄/);
   const words:Record<string,number>={한:1,두:2,세:3,네:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10};
   const lineCount=lines?(words[lines[1]]||Number(lines[1])):undefined;

@@ -1,0 +1,43 @@
+"use client";
+import { type ReactNode } from "react";
+import { ClipboardList, FileSpreadsheet, GitCompare, Store } from "lucide-react";
+import { PortalSidebarLayout, type SidebarNavItem } from "@/components/portal-sidebar-layout";
+import type { Member } from "@/lib/commerce";
+
+export function OrderSidebarShell({
+  activeId,
+  member,
+  onSelectTab,
+  children,
+}: {
+  activeId: "input" | "cart" | "history" | "matching" | "channels";
+  member?: Member | null;
+  onSelectTab?: (tab: "history" | "matching" | "channels") => void;
+  children: ReactNode;
+}) {
+  void member;
+  const items: SidebarNavItem[] = [
+    { id: "input", label: "주문입력", href: "/orders/input", icon: <FileSpreadsheet size={16} />, active: activeId === "input" },
+    onSelectTab
+      ? { id: "history", label: "주문내역", icon: <ClipboardList size={16} />, active: activeId === "history", onClick: () => onSelectTab("history") }
+      : { id: "history", label: "주문내역", href: "/orders?tab=history", icon: <ClipboardList size={16} />, active: activeId === "history" },
+    onSelectTab
+      ? { id: "matching", label: "매칭내역", icon: <GitCompare size={16} />, active: activeId === "matching", onClick: () => onSelectTab("matching") }
+      : { id: "matching", label: "매칭내역", href: "/orders?tab=matching", icon: <GitCompare size={16} />, active: activeId === "matching" },
+    onSelectTab
+      ? { id: "channels", label: "채널 주문", icon: <Store size={16} />, active: activeId === "channels", onClick: () => onSelectTab("channels") }
+      : { id: "channels", label: "채널 주문", href: "/orders?tab=channels", icon: <Store size={16} />, active: activeId === "channels" },
+  ];
+
+  return (
+    <PortalSidebarLayout
+      eyebrow="ORDER CENTER"
+      title="주문관리"
+      items={items}
+      noteTitle={"빠르고 정확한\n산지 발주 관리."}
+      noteBody="엑셀 입력부터 상품 매칭, 배송 현황까지 한곳에서."
+    >
+      {children}
+    </PortalSidebarLayout>
+  );
+}

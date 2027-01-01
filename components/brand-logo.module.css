@@ -1,0 +1,53 @@
+.logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 38px;
+  width: auto;
+  vertical-align: middle;
+  color: #1f3326;
+}
+
+.mark {
+  display: block;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.mark img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  object-fit: cover;
+  object-position: left center;
+}
+
+.wordmarkImg {
+  display: block;
+  height: 29px;
+  width: auto;
+  object-fit: contain;
+  transform: translateY(1px);
+}
+
+.compact {
+  height: 32px;
+  gap: 8px;
+}
+
+.compact .wordmarkImg {
+  height: 24px;
+}
+
+@media (max-width: 600px) {
+  .logo { height: 32px; gap: 7px; }
+  .wordmarkImg { height: 24px; }
+  .compact { height: 28px; }
+  .compact .wordmarkImg { height: 21px; }
+}
